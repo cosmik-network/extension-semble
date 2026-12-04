@@ -43,8 +43,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Turns any thrown value into human, actionable copy for the UI. Keeps raw
  * `SembleApiError (500)`-style messages out of the interface and gives the user
  * a hint at what to do (reconnect, wait, check the connection).
+ *
+ * Returns undefined for a PDS_SCOPE_MISSING rejection: the reconnect notice at
+ * the top of the UI owns that error, so inline error text renders nothing.
  */
-export function describeError(error: unknown): string {
+export function describeError(error: unknown): string | undefined {
   if (isOffline(error)) {
     return "You appear to be offline. Check your connection and try again.";
   }
@@ -53,8 +56,9 @@ export function describeError(error: unknown): string {
     return "Sign in to Semble to continue.";
   }
 
+  // Handled by the reconnect notice at the top of the UI, not inline text.
   if (isScopeMissingError(error)) {
-    return "Semble needs a permission your account hasn't granted yet — reconnect to continue.";
+    return undefined;
   }
 
   if (isAuthError(error)) {

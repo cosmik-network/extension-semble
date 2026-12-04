@@ -198,12 +198,16 @@ function MainContent(props: MainContentProps) {
   if (phase === "error") {
     // Either query can be the one that hit the rejection, and the other may
     // have failed for an unrelated reason.
+    const description = describeError(urlState.error ?? collections.error);
+    // A scope-missing rejection is owned by the reconnect notice at the top —
+    // this section renders nothing for it.
+    if (!description) return null;
     const rejected =
       isAuthError(urlState.error) || isAuthError(collections.error);
     return (
       <Stack gap="xs">
         <Alert color="red" variant="light">
-          {describeError(urlState.error ?? collections.error)}
+          {description}
         </Alert>
         {/* A rejected key can't be retried into working — lead with the way
             out, and demote Retry to the off chance it was a blip. */}

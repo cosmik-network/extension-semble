@@ -65,6 +65,9 @@ export function ManageTab(props: Props) {
     updateCard.error ??
     removeFromLibrary.error ??
     createCollection.error;
+  // Undefined for a scope-missing rejection — the reconnect notice at the top
+  // of the UI owns it, so no inline error renders.
+  const errorText = error ? describeError(error) : undefined;
 
   const dirty =
     !cardId ||
@@ -141,11 +144,16 @@ export function ManageTab(props: Props) {
       {/* Scrolls when the card is too short; the buttons below stay visible. */}
       <Stack
         gap="sm"
-        style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowX: "hidden",
+          overflowY: "auto",
+        }}
       >
-        {error && (
+        {errorText && (
           <Alert color="red" variant="light">
-            {describeError(error)}
+            {errorText}
           </Alert>
         )}
 

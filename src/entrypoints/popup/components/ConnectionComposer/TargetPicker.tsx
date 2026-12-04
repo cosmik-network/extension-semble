@@ -96,6 +96,9 @@ export function TargetPicker(props: Props) {
   }
 
   const results = search.data?.pages.flatMap((page) => page.urls) ?? [];
+  // Undefined for a scope-missing rejection — the reconnect notice at the top
+  // of the UI owns it, so no inline error renders.
+  const errorText = search.isError ? describeError(search.error) : undefined;
 
   return (
     // Dropdown floats over the form (note/buttons) instead of pushing them
@@ -154,9 +157,9 @@ export function TargetPicker(props: Props) {
                     <Skeleton key={i} height={40} radius="md" />
                   ))}
                 </Stack>
-              ) : search.isError ? (
+              ) : errorText ? (
                 <Text fz="xs" c="red">
-                  {describeError(search.error)}
+                  {errorText}
                 </Text>
               ) : results.length === 0 ? (
                 <Text fz="xs" fw={500} c="dimmed" mx="auto" my="xs">

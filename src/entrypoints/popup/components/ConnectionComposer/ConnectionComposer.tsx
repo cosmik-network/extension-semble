@@ -122,11 +122,17 @@ export function ConnectionComposer(props: Props) {
 
   const targetRow = <TargetPicker selected={target} onSelect={setTarget} />;
 
+  // Undefined for a scope-missing rejection — the reconnect notice at the top
+  // of the UI owns it, so no inline error renders.
+  const errorText = createConnection.error
+    ? describeError(createConnection.error)
+    : undefined;
+
   return (
     <Stack gap="sm" h="100%">
-      {createConnection.error && (
+      {errorText && (
         <Alert color="red" variant="light">
-          {describeError(createConnection.error)}
+          {errorText}
         </Alert>
       )}
 

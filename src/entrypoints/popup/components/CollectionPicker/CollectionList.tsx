@@ -110,6 +110,9 @@ export function CollectionList(props: Props) {
   // With a create option the query names a collection to make, so "no
   // matches" would only restate the obvious.
   const showMessage = !props.loading && !hasRows;
+  // Undefined for a scope-missing rejection — the reconnect notice at the top
+  // of the UI owns it, so no inline error renders.
+  const errorText = props.error ? describeError(props.error) : undefined;
 
   async function handleCreate() {
     if (creating || !props.onCreate) return;
@@ -212,9 +215,9 @@ export function CollectionList(props: Props) {
         <Center style={{ flex: 1 }} py="xs">
           {props.loading ? (
             <Loader size="sm" color="gray" />
-          ) : props.error ? (
+          ) : errorText ? (
             <Text size="sm" c="red" ta="center">
-              {describeError(props.error)}
+              {errorText}
             </Text>
           ) : (
             <Text size="sm" c="dimmed" ta="center">
