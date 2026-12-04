@@ -91,6 +91,7 @@ export function getClient(): SembleClient {
   return (client ??= createSembleClient({
     apiKey,
     client: "semble-extension-v104",
+    baseUrl: import.meta.env.VITE_SEMBLE_API_URL, // undefined → SDK default (prod)
   }));
 }
 
@@ -99,7 +100,11 @@ export function getClient(): SembleClient {
  * (used to validate a key before saving it).
  */
 export function createClientFor(apiKey: string): SembleClient {
-  return createSembleClient({ apiKey, client: "semble-extension-v104" });
+  return createSembleClient({
+    apiKey,
+    client: "semble-extension-v104",
+    baseUrl: import.meta.env.VITE_SEMBLE_API_URL, // undefined → SDK default (prod)
+  });
 }
 
 /**
