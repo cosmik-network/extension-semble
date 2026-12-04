@@ -34,6 +34,7 @@ import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
 import { SaveAllConfirm } from "./components/SaveAllConfirm";
 import { SaveAllProgress } from "./components/SaveAllProgress";
+import { ScopeMissingNotice } from "./components/ScopeMissingNotice";
 import { SearchTab } from "./components/SearchTab";
 import headerBg from "../../assets/semble-header-bg.webp";
 import headerBgDark from "../../assets/semble-header-bg-dark.webp";
@@ -126,6 +127,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       />
 
       <Space h="md" />
+
+      <ScopeMissingNotice />
 
       {view === "search" ? (
         <Stack gap="sm" style={{ flex: 1, minHeight: 0 }}>

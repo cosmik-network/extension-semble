@@ -82,6 +82,14 @@ export async function clearApiKey(): Promise<void> {
 }
 
 /**
+ * Base URL for direct (non-SDK) API calls — the SDK keeps its default private,
+ * so this mirrors it; `VITE_SEMBLE_API_URL` overrides both.
+ */
+export function getApiBaseUrl(): string {
+  return import.meta.env.VITE_SEMBLE_API_URL ?? "https://api.semble.so/xrpc";
+}
+
+/**
  * The shared `@semble.so/api` client. Throws {@link NoApiKeyError} if no key
  * is configured.
  */
@@ -91,7 +99,7 @@ export function getClient(): SembleClient {
   return (client ??= createSembleClient({
     apiKey,
     client: "semble-extension-v104",
-    baseUrl: import.meta.env.VITE_SEMBLE_API_URL, // undefined → SDK default (prod)
+    baseUrl: getApiBaseUrl(),
   }));
 }
 
@@ -103,7 +111,7 @@ export function createClientFor(apiKey: string): SembleClient {
   return createSembleClient({
     apiKey,
     client: "semble-extension-v104",
-    baseUrl: import.meta.env.VITE_SEMBLE_API_URL, // undefined → SDK default (prod)
+    baseUrl: getApiBaseUrl(),
   });
 }
 

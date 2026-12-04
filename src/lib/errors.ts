@@ -2,13 +2,41 @@ import { NoApiKeyError, SembleApiError } from "./semble";
 
 /**
  * True when the API rejected our credentials, so retrying is pointless and the
- * key has to be replaced.
+ * key has to be replaced. A PDS_SCOPE_MISSING 403 is excluded: the key is
+ * fine, the user's server-side session just predates a scope.
  */
 export function isAuthError(error: unknown): boolean {
   return (
     error instanceof SembleApiError &&
-    (error.status === 401 || error.status === 403)
+    (error.status === 401 ||
+      (error.status === 403 && !isScopeMissingError(error)))
   );
+}
+
+/**
+ * True when the PDS refused the write because the user's server-side session
+ * predates a newly required OAuth scope (scopes are only granted at sign-in).
+ * Recovery is re-running OAuth, not replacing the API key.
+ */
+export function isScopeMissingError(error: unknown): boolean {
+  return (
+    error instanceof SembleApiError &&
+    error.status === 403 &&
+    isRecord(error.body) &&
+    error.body.code === "PDS_SCOPE_MISSING"
+  );
+}
+
+/** For a PDS_SCOPE_MISSING error: the scope the PDS demanded, when known. */
+export function getMissingScope(error: unknown): string | undefined {
+  const body = error instanceof SembleApiError ? error.body : undefined;
+  if (!isScopeMissingError(error) || !isRecord(body)) return undefined;
+  const scope = body.scope;
+  return typeof scope === "string" && scope ? scope : undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 /**
@@ -23,6 +51,10 @@ export function describeError(error: unknown): string {
 
   if (error instanceof NoApiKeyError) {
     return "Sign in to Semble to continue.";
+  }
+
+  if (isScopeMissingError(error)) {
+    return "Semble needs a permission your account hasn't granted yet — reconnect to continue.";
   }
 
   if (isAuthError(error)) {
@@ -61,7 +93,5 @@ function isOffline(error: unknown): boolean {
   }
   // fetch() rejects with a TypeError ("Failed to fetch") when the network is
   // unreachable — distinct from the API returning an error status.
-  return (
-    error instanceof TypeError && /fetch|network/i.test(error.message)
-  );
+  return error instanceof TypeError && /fetch|network/i.test(error.message);
 }
