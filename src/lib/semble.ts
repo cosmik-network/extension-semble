@@ -93,6 +93,15 @@ export function getApiBaseUrl(): string {
 }
 
 /**
+ * Full URL for an xrpc endpoint NSID (e.g. `network.cosmik.card.getAnnotation`)
+ * on the configured base — tolerates a trailing slash in the override, unlike
+ * plain concatenation.
+ */
+export function xrpcUrl(nsid: string): string {
+  return `${getApiBaseUrl().replace(/\/+$/, "")}/${nsid}`;
+}
+
+/**
  * The shared `@semble.so/api` client. Throws {@link NoApiKeyError} if no key
  * is configured.
  */
@@ -143,7 +152,7 @@ export async function unwrap<T>(
 async function xrpcFetch(nsid: string, init: RequestInit): Promise<unknown> {
   const apiKey = getApiKey();
   if (!apiKey) throw new NoApiKeyError();
-  const res = await fetch(`${getApiBaseUrl()}${nsid}`, {
+  const res = await fetch(xrpcUrl(nsid), {
     ...init,
     headers: {
       "x-api-key": apiKey,

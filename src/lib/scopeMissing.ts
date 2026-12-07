@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import { getMissingScope, isScopeMissingError } from "./errors";
-import { getApiBaseUrl } from "./semble";
+import { xrpcUrl } from "./semble";
 
 /** State of the reconnect notice; `null` while hidden. */
 export interface ScopeMissingNotice {
@@ -64,7 +64,7 @@ export async function reconnectToGrantMissingScope(
     const params = new URLSearchParams();
     if (handle) params.set("handle", handle);
     const res = await fetch(
-      `${getApiBaseUrl()}/network.cosmik.server.initiateOAuth?${params}`,
+      `${xrpcUrl("network.cosmik.server.initiateOAuth")}?${params}`,
     );
     if (!res.ok) throw new Error(`initiateOAuth returned ${res.status}`);
     const body = (await res.json()) as { authUrl?: unknown };
