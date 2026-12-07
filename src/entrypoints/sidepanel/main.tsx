@@ -8,9 +8,12 @@ import "../popup/App.css";
 import { theme } from "../../styles/theme";
 import { queryClient } from "../../lib/queryClient";
 import { initApiKey } from "../../lib/semble";
+import { listenForAnnotationChanges } from "../../lib/annotationChanges";
 
 // Same wrapper as the popup, but rendered into the side panel so the full UI can
 // stay open alongside the page.
+listenForAnnotationChanges(queryClient);
+
 void initApiKey().then(() => {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
