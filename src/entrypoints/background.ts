@@ -7,7 +7,7 @@ import {
 } from "../lib/annotationFlow";
 import { describeError } from "../lib/errors";
 import { addToLibrary, isUrlInLibrary } from "../lib/library";
-import { getApiKey, initApiKey, subscribeApiKey } from "../lib/semble";
+import { getApiKey, initApiKey, subscribeApiKey, SembleApiError } from "../lib/semble";
 import { BADGE_REFRESH_MESSAGE } from "../lib/badge";
 import { openModeStore, type OpenMode } from "../lib/openMode";
 import {
@@ -342,7 +342,10 @@ async function handleAddAnnotation(
   // sender.url (the content script's page) is canonical; the payload's
   // location.href is only a fallback.
   const url = sender.url ?? message.url;
-  if (!isSupportedUrl(url)) return { ok: false };
+  if (!isSupportedUrl(url)) {
+    console.warn("[semble] annotation skipped: unsupported URL", url);
+    return { ok: false };
+  }
 
   try {
     await addAnnotation({
@@ -362,6 +365,14 @@ async function handleAddAnnotation(
     notify("Annotated on Semble", excerpt(message.exact));
     return { ok: true };
   } catch (err) {
+    // The full error (status + response body for SembleApiError) only lands
+    // here — the notification carries just the human copy.
+    console.error(
+      "[semble] annotation save failed",
+      err instanceof SembleApiError
+        ? { status: err.status, body: err.body }
+        : err,
+    );
     notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
     return { ok: false };
   }
