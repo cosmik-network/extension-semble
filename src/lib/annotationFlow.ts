@@ -14,6 +14,12 @@ export const PAGE_SAVED_STATUS_MESSAGE = "semble:page-saved-status";
 /** Asks the background to save the page itself to the user's library. */
 export const SAVE_PAGE_MESSAGE = "semble:save-page";
 /**
+ * Sent by the background to the page's content script when "Annotate
+ * selection" is picked from the context menu: annotates the current
+ * selection as if its Annotate button were clicked.
+ */
+export const ANNOTATE_SELECTION_MESSAGE = "semble:annotate-selection";
+/**
  * Broadcast by the background after an in-page annotation change, so an open
  * popup or side panel refetches (content scripts don't receive it).
  */
@@ -71,4 +77,17 @@ export interface PageSavedStatusResponse {
 export interface SavePageMessage {
   type: typeof SAVE_PAGE_MESSAGE;
   url: string;
+}
+
+/** Payload for {@link ANNOTATE_SELECTION_MESSAGE}. */
+export interface AnnotateSelectionMessage {
+  type: typeof ANNOTATE_SELECTION_MESSAGE;
+}
+
+/**
+ * Reply to {@link ANNOTATE_SELECTION_MESSAGE}: false when the selection
+ * can't be anchored (e.g. it's in a form field).
+ */
+export interface AnnotateSelectionResponse {
+  ok: boolean;
 }

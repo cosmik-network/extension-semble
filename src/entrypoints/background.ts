@@ -6,6 +6,7 @@ import {
 } from "../lib/annotations";
 import {
   ADD_ANNOTATION_MESSAGE,
+  ANNOTATE_SELECTION_MESSAGE,
   ANNOTATIONS_CHANGED_MESSAGE,
   PAGE_SAVED_STATUS_MESSAGE,
   REMOVE_ANNOTATION_MESSAGE,
@@ -13,6 +14,8 @@ import {
   UPDATE_ANNOTATION_NOTE_MESSAGE,
   type AddAnnotationMessage,
   type AddAnnotationResponse,
+  type AnnotateSelectionMessage,
+  type AnnotateSelectionResponse,
   type AnnotationActionResponse,
   type PageSavedStatusMessage,
   type PageSavedStatusResponse,
@@ -126,6 +129,11 @@ async function evaluateActiveTab(force = false): Promise<void> {
 const MENU_ITEMS = [
   { id: "semble-save-page", title: "Save page to Semble", contexts: ["page"] },
   { id: "semble-save-link", title: "Save link to Semble", contexts: ["link"] },
+  {
+    id: "semble-annotate-selection",
+    title: "Annotate selection",
+    contexts: ["selection"],
+  },
   {
     id: "semble-save-selection",
     title: "Save page with selection as note",
@@ -395,6 +403,55 @@ async function handleAddAnnotation(
   }
 }
 
+/**
+ * The context menu's "Annotate selection". The page's content script does
+ * it, so the passage gets its context and the Saved bar (Add note, Undo,
+ * Share) appears; where no script runs (a page loaded before the extension,
+ * a subframe) the selected text is saved without context instead.
+ */
+async function annotateSelectionFromMenu(
+  tab: { id?: number; url?: string } | undefined,
+  info: { frameId?: number; pageUrl?: string; selectionText?: string },
+): Promise<void> {
+  if (!requireApiKey()) return;
+  const url = info.pageUrl ?? tab?.url;
+  if (!isSupportedUrl(url)) return;
+
+  if (tab?.id != null && !info.frameId) {
+    const message: AnnotateSelectionMessage = {
+      type: ANNOTATE_SELECTION_MESSAGE,
+    };
+    try {
+      const response = (await browser.tabs.sendMessage(tab.id, message, {
+        frameId: 0,
+      })) as AnnotateSelectionResponse | undefined;
+      if (response?.ok) return;
+      if (response) {
+        notify(
+          "Can't annotate this selection",
+          "Select text on the page itself to annotate it.",
+        );
+        return;
+      }
+    } catch {
+      // No content script in the page; save the bare text below.
+    }
+  }
+
+  const exact = info.selectionText?.trim();
+  if (!exact) return;
+  try {
+    await addAnnotation({
+      url,
+      selectors: [{ type: "TextQuoteSelector", exact }],
+    });
+    broadcastAnnotationsChanged();
+    notify("Annotation saved", exact);
+  } catch (err) {
+    notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
+  }
+}
+
 /** Undoes a just-saved annotation (the page itself stays in the library). */
 async function handleRemoveAnnotation(
   message: RemoveAnnotationMessage,
@@ -532,6 +589,10 @@ export default defineBackground(() => {
     if (info.menuItemId === "semble-save-window") {
       if (!requireApiKey()) return;
       void requestSaveAllTabs(tab?.windowId);
+      return;
+    }
+    if (info.menuItemId === "semble-annotate-selection") {
+      void annotateSelectionFromMenu(tab, info);
       return;
     }
 

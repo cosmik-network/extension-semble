@@ -19,10 +19,15 @@ import {
 } from "@mantine/core";
 import { useColorScheme } from "@mantine/hooks";
 import ReactDOM from "react-dom/client";
+import { browser } from "wxt/browser";
+import {
+  ANNOTATE_SELECTION_MESSAGE,
+  type AnnotateSelectionResponse,
+} from "../../lib/annotationFlow";
 import { theme } from "../../styles/theme";
 import { AnnotationPopover } from "./components/AnnotationPopover";
 import { isEditableSelection, selectorFromSelection } from "./lib/selection";
-import { close, getSession, open } from "./lib/session";
+import { annotate, close, getSession, open } from "./lib/session";
 
 /**
  * The page half of the annotation flow, matching the web app's reader:
@@ -120,6 +125,18 @@ export default defineContentScript({
     const isInUi = (event: Event) =>
       !!host && event.composedPath().includes(host);
 
+    /** The current selection as a passage, if it can be anchored. */
+    function selectedPassage() {
+      const selection = document.getSelection();
+      const selector =
+        selection && !selection.isCollapsed && !isEditableSelection(selection)
+          ? selectorFromSelection(selection)
+          : undefined;
+      if (!selection || !selector) return undefined;
+      const range = selection.getRangeAt(0).cloneRange();
+      return { id: ++passageCount, selector, range };
+    }
+
     /** Opens the popover for the current selection, if it can be anchored. */
     function handleSelection(): void {
       // After an extension reload this script is orphaned: its messages
@@ -128,26 +145,40 @@ export default defineContentScript({
       // Writing a note owns the passage until it closes
       if (getSession()?.stage === "note") return;
 
-      const selection = document.getSelection();
-      const selector =
-        selection && !selection.isCollapsed && !isEditableSelection(selection)
-          ? selectorFromSelection(selection)
-          : undefined;
-      if (!selection || !selector) {
+      const passage = selectedPassage();
+      if (!passage) {
         // Only the Annotate prompt follows the selection; a saved bar stays
         // until it dismisses, so Undo and Add note aren't lost to a keystroke
         if (getSession()?.stage === "select") close();
         return;
       }
 
-      const range = selection.getRangeAt(0).cloneRange();
-      const id = ++passageCount;
       ensureUi().then(
-        () => open({ id, selector, range }),
+        () => open(passage),
         () => {
           // Mounting failed; ensureUi retries on the next selection
         },
       );
+    }
+
+    /**
+     * The context menu's "Annotate selection": saves the selection as if its
+     * Annotate button were clicked, so the Saved bar (Add note, Undo, Share)
+     * follows.
+     */
+    async function annotateSelection(): Promise<AnnotateSelectionResponse> {
+      // An open note form keeps its draft; it's on screen, so nothing is lost
+      if (getSession()?.stage === "note") return { ok: true };
+      const passage = selectedPassage();
+      if (!passage) return { ok: false };
+      try {
+        await ensureUi();
+      } catch {
+        return { ok: false };
+      }
+      open(passage);
+      annotate();
+      return { ok: true };
     }
 
     // Listeners go through ctx, which removes them when the extension
@@ -188,6 +219,18 @@ export default defineContentScript({
     ctx.addEventListener(document, "keydown", (event) => {
       if (event.key === "Escape" && getSession()?.stage !== "note") close();
     });
+
+    const onMessage = (message: unknown) => {
+      if (
+        !ctx.isInvalid &&
+        (message as { type?: unknown } | null)?.type ===
+          ANNOTATE_SELECTION_MESSAGE
+      ) {
+        return annotateSelection();
+      }
+    };
+    browser.runtime.onMessage.addListener(onMessage);
+    ctx.onInvalidated(() => browser.runtime.onMessage.removeListener(onMessage));
 
     // The popover tracks its passage through scrolling and layout changes
     // (see usePassageRect); an invalidated script just drops it.
