@@ -207,9 +207,10 @@ export async function getAnnotationLibraryStatus(
 /** One user's card within a passage aggregate (capped preview, notes first). */
 export interface AnnotationCardSummary {
   cardId: string;
+  /** Who saved it — by id only; the passage list carries no profiles. */
+  userId: string;
   note: string;
   createdAt: string;
-  author: AnnotationUser;
 }
 
 /** A unique passage (url + normalized exact), aggregated across users. */
@@ -257,9 +258,9 @@ export async function listAnnotationsForUrl(
       updatedAt: string;
       annotationCards: {
         cardId: string;
+        userId: string;
         note?: string;
         createdAt: string;
-        author: AnnotationUser;
       }[];
     }[];
     pagination: PaginationWire;
@@ -282,9 +283,9 @@ export async function listAnnotationsForUrl(
       updatedAt: passage.updatedAt,
       cards: passage.annotationCards.map((card) => ({
         cardId: card.cardId,
+        userId: card.userId,
         note: card.note ?? "",
         createdAt: card.createdAt,
-        author: card.author,
       })),
     })),
     page: body.pagination.currentPage,
