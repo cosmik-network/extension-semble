@@ -451,7 +451,7 @@ export default defineBackground(() => {
         if (tab?.id != null) await setBadge(tab.id, true);
         notify("Saved to Semble", url);
       } catch (err) {
-        notify("Couldn't save to Semble", describeError(err));
+        notify("Couldn't save to Semble", describeError(err) ?? "Please try again.");
       }
     })();
   });
