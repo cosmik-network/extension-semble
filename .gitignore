@@ -29,3 +29,8 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Locally installed agent skills (npx skills add)
+.agents/
+.claude/skills/
+skills-lock.json
