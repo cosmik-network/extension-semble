@@ -15,3 +15,19 @@ export function sembleProfileUrl(handle: string): string {
 export function sembleCollectionUrl(handle: string, rkey: string): string {
   return `${sembleProfileUrl(handle)}/collections/${rkey}`;
 }
+
+/**
+ * The web app's page for an annotated passage, by its stable cid; `tab`
+ * opens one of its tabs (e.g. "connections"), `viaCardId` credits the card
+ * that led there.
+ */
+export function sembleAnnotationUrl(
+  cid: string,
+  opts?: { tab?: string; viaCardId?: string },
+): string {
+  const params = new URLSearchParams();
+  if (opts?.viaCardId) params.set("viaCardId", opts.viaCardId);
+  if (opts?.tab) params.set("annotationTab", opts.tab);
+  const query = params.toString();
+  return `${SEMBLE_WEB_URL}/annotation/${cid}${query ? `?${query}` : ""}`;
+}

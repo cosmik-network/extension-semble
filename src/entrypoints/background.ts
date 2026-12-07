@@ -1,12 +1,31 @@
 import { browser } from "wxt/browser";
 import { isSupportedUrl } from "../lib/activeTab";
-import { addAnnotation } from "../lib/annotations";
+import {
+  addAnnotation,
+  updateAnnotationAssociations,
+} from "../lib/annotations";
 import {
   ADD_ANNOTATION_MESSAGE,
+  ANNOTATIONS_CHANGED_MESSAGE,
+  PAGE_SAVED_STATUS_MESSAGE,
+  REMOVE_ANNOTATION_MESSAGE,
+  SAVE_PAGE_MESSAGE,
+  UPDATE_ANNOTATION_NOTE_MESSAGE,
   type AddAnnotationMessage,
+  type AddAnnotationResponse,
+  type AnnotationActionResponse,
+  type PageSavedStatusMessage,
+  type PageSavedStatusResponse,
+  type RemoveAnnotationMessage,
+  type SavePageMessage,
+  type UpdateAnnotationNoteMessage,
 } from "../lib/annotationFlow";
 import { describeError } from "../lib/errors";
-import { addToLibrary, isUrlInLibrary } from "../lib/library";
+import {
+  addToLibrary,
+  isUrlInLibrary,
+  removeFromLibrary,
+} from "../lib/library";
 import { getApiKey, initApiKey, subscribeApiKey } from "../lib/semble";
 import { BADGE_REFRESH_MESSAGE } from "../lib/badge";
 import { openModeStore, type OpenMode } from "../lib/openMode";
@@ -319,21 +338,27 @@ function createMenus(): void {
 
 // --- Selection annotation (content script) ---------------------------------
 
-/** First ~70 characters of a passage, flattened for notifications. */
-function excerpt(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > 70 ? `${flat.slice(0, 70)}…` : flat;
+/**
+ * Tells an open popup or side panel that annotations changed under it, so it
+ * refetches. Fire-and-forget: with no extension page open, nobody listens.
+ */
+function broadcastAnnotationsChanged(): void {
+  void browser.runtime
+    .sendMessage({ type: ANNOTATIONS_CHANGED_MESSAGE })
+    .catch(() => {
+      // No receiver — nothing is open to refresh.
+    });
 }
 
 /**
- * Saves the passage annotation the content script's selection pill sent.
- * Resolves to `{ ok }` so the pill can show its transient state; failures
- * also notify (the actionable describeError copy lives here, not on the pill).
+ * Saves the passage annotation the in-page selection UI sent. Resolves with
+ * the new card's ids so the UI can offer Add note / Undo / Share; failures
+ * also notify (the actionable describeError copy lives here).
  */
 async function handleAddAnnotation(
   message: AddAnnotationMessage,
   sender: { url?: string; tab?: { id?: number } | null },
-): Promise<{ ok: boolean }> {
+): Promise<AddAnnotationResponse> {
   if (!getApiKey()) {
     notify("Sign in to Semble", "Add your API key to start annotating.");
     void browser.runtime.openOptionsPage();
@@ -345,7 +370,7 @@ async function handleAddAnnotation(
   if (!isSupportedUrl(url)) return { ok: false };
 
   try {
-    await addAnnotation({
+    const saved = await addAnnotation({
       url,
       selectors: [
         {
@@ -356,13 +381,82 @@ async function handleAddAnnotation(
         },
       ],
     });
-    // The endpoint saves the source URL to the library when it isn't there.
-    savedCache.set(url, true);
-    if (sender.tab?.id != null) await setBadge(sender.tab.id, true);
-    notify("Annotated on Semble", excerpt(message.exact));
-    return { ok: true };
+    // The page itself is not saved by this endpoint, so the badge (which
+    // tracks the page) is left alone.
+    broadcastAnnotationsChanged();
+    return {
+      ok: true,
+      cardId: saved.annotationCardId,
+      cid: saved.annotationCid,
+    };
   } catch (err) {
     notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
+    return { ok: false };
+  }
+}
+
+/** Undoes a just-saved annotation (the page itself stays in the library). */
+async function handleRemoveAnnotation(
+  message: RemoveAnnotationMessage,
+): Promise<AnnotationActionResponse> {
+  try {
+    await removeFromLibrary(message.cardId);
+    broadcastAnnotationsChanged();
+    return { ok: true };
+  } catch (err) {
+    notify("Couldn't undo annotation", describeError(err) ?? "Please try again.");
+    return { ok: false };
+  }
+}
+
+/** Sets the note on a saved annotation card. */
+async function handleUpdateAnnotationNote(
+  message: UpdateAnnotationNoteMessage,
+): Promise<AnnotationActionResponse> {
+  try {
+    await updateAnnotationAssociations({
+      cardId: message.cardId,
+      note: message.note,
+    });
+    broadcastAnnotationsChanged();
+    return { ok: true };
+  } catch (err) {
+    notify("Couldn't save your note", describeError(err) ?? "Please try again.");
+    return { ok: false };
+  }
+}
+
+/** Whether the annotated page is in the library, for the note form's checkbox. */
+async function handlePageSavedStatus(
+  message: PageSavedStatusMessage,
+  sender: { url?: string },
+): Promise<PageSavedStatusResponse> {
+  const url = sender.url ?? message.url;
+  if (!getApiKey() || !isSupportedUrl(url)) return {};
+  try {
+    const saved = savedCache.get(url) ?? (await isUrlInLibrary(url));
+    savedCache.set(url, saved);
+    return { saved };
+  } catch {
+    return {};
+  }
+}
+
+/** Saves the annotated page itself (the note form's "also save" checkbox). */
+async function handleSavePage(
+  message: SavePageMessage,
+  sender: { url?: string; tab?: { id?: number } | null },
+): Promise<AnnotationActionResponse> {
+  const url = sender.url ?? message.url;
+  if (!getApiKey() || !isSupportedUrl(url)) return { ok: false };
+  try {
+    await addToLibrary({ url });
+    savedCache.set(url, true);
+    if (sender.tab?.id != null) await setBadge(sender.tab.id, true);
+    broadcastAnnotationsChanged();
+    return { ok: true };
+  } catch (err) {
+    notify("Couldn't save page", describeError(err) ?? "Please try again.");
     return { ok: false };
   }
 }
@@ -411,9 +505,19 @@ export default defineBackground(() => {
     if (message?.type === BADGE_REFRESH_MESSAGE) {
       void evaluateActiveTab(true);
     } else if (message?.type === ADD_ANNOTATION_MESSAGE) {
-      // The returned promise resolves the content script's sendMessage,
-      // driving the selection pill's transient state.
+      // The returned promises resolve the content script's sendMessage,
+      // driving the in-page annotation UI's state.
       return handleAddAnnotation(message as AddAnnotationMessage, sender);
+    } else if (message?.type === REMOVE_ANNOTATION_MESSAGE) {
+      return handleRemoveAnnotation(message as RemoveAnnotationMessage);
+    } else if (message?.type === UPDATE_ANNOTATION_NOTE_MESSAGE) {
+      return handleUpdateAnnotationNote(
+        message as UpdateAnnotationNoteMessage,
+      );
+    } else if (message?.type === PAGE_SAVED_STATUS_MESSAGE) {
+      return handlePageSavedStatus(message as PageSavedStatusMessage, sender);
+    } else if (message?.type === SAVE_PAGE_MESSAGE) {
+      return handleSavePage(message as SavePageMessage, sender);
     } else if (message?.type === CONFIRM_SAVE_ALL_MESSAGE) {
       void runConfirmedSaveAll(message.urls);
     } else if (message?.type === RETRY_SAVE_ALL_MESSAGE) {
