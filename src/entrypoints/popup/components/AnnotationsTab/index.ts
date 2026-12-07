@@ -1,0 +1,1 @@
+export { AnnotationsTab } from "./AnnotationsTab";

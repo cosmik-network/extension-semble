@@ -5,6 +5,7 @@ import { UrlCard } from "../UrlCard";
 import { ManageTab } from "../ManageTab";
 import { RelatedTab } from "../RelatedTab";
 import { ConnectionsTab } from "../ConnectionsTab";
+import { AnnotationsTab } from "../AnnotationsTab";
 
 interface MainTabsProps {
   url: string;
@@ -65,6 +66,9 @@ export function MainTabs(props: MainTabsProps) {
             <Tabs.Tab value="connections" style={TAB_STYLE}>
               Connections
             </Tabs.Tab>
+            <Tabs.Tab value="annotations" style={TAB_STYLE}>
+              Annotations
+            </Tabs.Tab>
           </Scroller>
         </Tabs.List>
 
@@ -89,6 +93,10 @@ export function MainTabs(props: MainTabsProps) {
 
         <Tabs.Panel value="connections" pt="sm" keepMounted style={PANEL_STYLE}>
           <ConnectionsTab url={props.url} active={activeTab === "connections"} />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="annotations" pt="sm" keepMounted style={PANEL_STYLE}>
+          <AnnotationsTab url={props.url} active={activeTab === "annotations"} />
         </Tabs.Panel>
       </Tabs>
     </Stack>

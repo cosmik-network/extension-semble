@@ -1,5 +1,10 @@
 import { browser } from "wxt/browser";
 import { isSupportedUrl } from "../lib/activeTab";
+import { addAnnotation } from "../lib/annotations";
+import {
+  ADD_ANNOTATION_MESSAGE,
+  type AddAnnotationMessage,
+} from "../lib/annotationFlow";
 import { describeError } from "../lib/errors";
 import { addToLibrary, isUrlInLibrary } from "../lib/library";
 import { getApiKey, initApiKey, subscribeApiKey } from "../lib/semble";
@@ -312,6 +317,56 @@ function createMenus(): void {
   });
 }
 
+// --- Selection annotation (content script) ---------------------------------
+
+/** First ~70 characters of a passage, flattened for notifications. */
+function excerpt(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > 70 ? `${flat.slice(0, 70)}…` : flat;
+}
+
+/**
+ * Saves the passage annotation the content script's selection pill sent.
+ * Resolves to `{ ok }` so the pill can show its transient state; failures
+ * also notify (the actionable describeError copy lives here, not on the pill).
+ */
+async function handleAddAnnotation(
+  message: AddAnnotationMessage,
+  sender: { url?: string; tab?: { id?: number } | null },
+): Promise<{ ok: boolean }> {
+  if (!getApiKey()) {
+    notify("Sign in to Semble", "Add your API key to start annotating.");
+    void browser.runtime.openOptionsPage();
+    return { ok: false };
+  }
+  // sender.url (the content script's page) is canonical; the payload's
+  // location.href is only a fallback.
+  const url = sender.url ?? message.url;
+  if (!isSupportedUrl(url)) return { ok: false };
+
+  try {
+    await addAnnotation({
+      url,
+      selectors: [
+        {
+          type: "TextQuoteSelector",
+          exact: message.exact,
+          prefix: message.prefix,
+          suffix: message.suffix,
+        },
+      ],
+    });
+    // The endpoint saves the source URL to the library when it isn't there.
+    savedCache.set(url, true);
+    if (sender.tab?.id != null) await setBadge(sender.tab.id, true);
+    notify("Annotated on Semble", excerpt(message.exact));
+    return { ok: true };
+  } catch (err) {
+    notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
+    return { ok: false };
+  }
+}
+
 export default defineBackground(() => {
   // Load the stored key (and keep it fresh) before any API call.
   void initApiKey().then(() => evaluateActiveTab());
@@ -352,9 +407,13 @@ export default defineBackground(() => {
   });
 
   // Popup saves/removes happen in another context; refresh on its signal.
-  browser.runtime.onMessage.addListener((message) => {
+  browser.runtime.onMessage.addListener((message, sender) => {
     if (message?.type === BADGE_REFRESH_MESSAGE) {
       void evaluateActiveTab(true);
+    } else if (message?.type === ADD_ANNOTATION_MESSAGE) {
+      // The returned promise resolves the content script's sendMessage,
+      // driving the selection pill's transient state.
+      return handleAddAnnotation(message as AddAnnotationMessage, sender);
     } else if (message?.type === CONFIRM_SAVE_ALL_MESSAGE) {
       void runConfirmedSaveAll(message.urls);
     } else if (message?.type === RETRY_SAVE_ALL_MESSAGE) {
