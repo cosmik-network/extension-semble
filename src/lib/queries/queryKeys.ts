@@ -53,4 +53,25 @@ export const queryKeys = {
     all: ["savers"] as const,
     byUrl: (url: string) => ["savers", url] as const,
   },
+  annotations: {
+    all: ["annotations"] as const,
+    forUrl: (url: string) => ["annotations", "forUrl", url] as const,
+    libraryStatus: (url: string, exact: string) =>
+      ["annotations", "libraryStatus", url, exact] as const,
+    // Lookups are keyed by whichever identity resolved them (cid, or the
+    // url + exact pair) so the two modes cache separately.
+    lookup: (
+      cid: string | null,
+      url: string | null,
+      exact: string | null,
+    ) => ["annotations", "lookup", cid, url, exact] as const,
+    notes: (url: string, exact: string) =>
+      ["annotations", "notes", url, exact] as const,
+    savers: (url: string, exact: string) =>
+      ["annotations", "savers", url, exact] as const,
+    collections: (url: string, exact: string) =>
+      ["annotations", "collections", url, exact] as const,
+    connections: (url: string, exact: string) =>
+      ["annotations", "connections", url, exact] as const,
+  },
 };

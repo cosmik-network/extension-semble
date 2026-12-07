@@ -38,6 +38,9 @@ let cachedApiKey: string | undefined;
 let client: SembleClient | undefined;
 const listeners = new Set<() => void>();
 
+/** Identifies this extension to the API (the SDK's `client` option). */
+const CLIENT_ID = "semble-extension-v104";
+
 function setCachedKey(next: string | undefined) {
   if (next === cachedApiKey) return;
   cachedApiKey = next;
@@ -98,7 +101,7 @@ export function getClient(): SembleClient {
   if (!apiKey) throw new NoApiKeyError();
   return (client ??= createSembleClient({
     apiKey,
-    client: "semble-extension-v104",
+    client: CLIENT_ID,
     baseUrl: getApiBaseUrl(),
   }));
 }
@@ -110,7 +113,7 @@ export function getClient(): SembleClient {
 export function createClientFor(apiKey: string): SembleClient {
   return createSembleClient({
     apiKey,
-    client: "semble-extension-v104",
+    client: CLIENT_ID,
     baseUrl: getApiBaseUrl(),
   });
 }
@@ -129,4 +132,58 @@ export async function unwrap<T>(
     throw new SembleApiError(res.status, res.body);
   }
   return res.body;
+}
+
+/**
+ * Shared transport for direct (non-SDK) calls to endpoints the SDK doesn't
+ * expose yet — same base URL and headers the SDK sends. Non-2xx responses
+ * become {@link SembleApiError} (and network failures stay TypeErrors), so
+ * the shared error handling (scope-missing notice, describeError) applies.
+ */
+async function xrpcFetch(nsid: string, init: RequestInit): Promise<unknown> {
+  const apiKey = getApiKey();
+  if (!apiKey) throw new NoApiKeyError();
+  const res = await fetch(`${getApiBaseUrl()}${nsid}`, {
+    ...init,
+    headers: {
+      "x-api-key": apiKey,
+      "x-semble-client": CLIENT_ID,
+      ...init.headers,
+    },
+  });
+  // Error bodies are JSON ({ message }, sometimes { code, scope }); the
+  // best-effort parse keeps a non-JSON failure from masking the status.
+  const body = await res.json().catch(() => undefined);
+  if (!res.ok) throw new SembleApiError(res.status, body);
+  return body;
+}
+
+/**
+ * GETs an xrpc endpoint the SDK doesn't expose yet. `undefined`/`null` params
+ * are omitted; array params repeat their key (ts-rest's convention).
+ */
+export async function xrpcGet<T>(
+  nsid: string,
+  query?: Record<string, unknown>,
+): Promise<T> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value === undefined || value === null) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) params.append(key, String(item));
+    } else {
+      params.set(key, String(value));
+    }
+  }
+  const qs = params.toString();
+  return xrpcFetch(qs ? `${nsid}?${qs}` : nsid, { method: "GET" }) as Promise<T>;
+}
+
+/** POSTs an xrpc endpoint the SDK doesn't expose yet, with a JSON body. */
+export async function xrpcPost<T>(nsid: string, body?: unknown): Promise<T> {
+  return xrpcFetch(nsid, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  }) as Promise<T>;
 }

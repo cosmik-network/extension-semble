@@ -116,7 +116,7 @@ export async function validateAndSaveApiKey(key: string): Promise<MyProfile> {
 }
 
 /** Narrows an API collection to the summary fields the picker uses. */
-function toCollectionSummary(col: {
+export function toCollectionSummary(col: {
   id: string;
   name: string;
   cardCount?: number;
