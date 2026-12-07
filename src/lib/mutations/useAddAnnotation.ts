@@ -4,9 +4,9 @@ import { requestBadgeRefresh } from "../badge";
 import { queryKeys } from "../queries/queryKeys";
 
 /**
- * Saves a passage annotation (with optional note and collections). The
- * endpoint also saves the source URL to the library when it isn't already
- * there, so the URL-scoped caches refresh alongside the annotation ones.
+ * Saves a passage annotation (with optional note and collections). The page
+ * itself isn't saved, but its stats and savers count annotations, so the
+ * URL-scoped caches refresh alongside the annotation ones.
  */
 export function useAddAnnotation() {
   const queryClient = useQueryClient();
@@ -18,7 +18,6 @@ export function useAddAnnotation() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.annotations.all,
         }),
-        // The source URL may have just entered the library.
         queryClient.invalidateQueries({
           queryKey: queryKeys.urlState.byUrl(variables.url),
         }),

@@ -124,8 +124,8 @@ export interface AddedAnnotation {
 }
 
 /**
- * Saves a passage annotation on a URL. The source URL is saved to the
- * caller's library too if it isn't already there.
+ * Saves a passage annotation on a URL. The page itself is not saved to the
+ * caller's library; that takes its own call.
  */
 export async function addAnnotation(
   input: AddAnnotationInput,
