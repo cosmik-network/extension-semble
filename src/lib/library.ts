@@ -342,6 +342,28 @@ export interface SimilarUrlsPage {
   hasMore: boolean;
 }
 
+/** The fields the search/similar-URL mappings read off each hit. */
+interface UrlHit {
+  metadata: {
+    url: string;
+    title?: string;
+    siteName?: string;
+    imageUrl?: string;
+    description?: string;
+  };
+  urlLibraryCount: number;
+  urlInLibrary?: boolean;
+}
+
+/**
+ * Wire compat for annotation search: the response's `urls` array was renamed
+ * `results` (items widened to a URL|annotation union — we request URL-only via
+ * `cardType`, so hits keep this shape). Read both until the SDK types catch up.
+ */
+function urlHits(body: { urls: UrlHit[] }): UrlHit[] {
+  return (body as { results?: UrlHit[] }).results ?? body.urls;
+}
+
 /** Content types the similar-URLs search can be narrowed to. */
 export const URL_TYPES = [
   "article",
@@ -365,10 +387,15 @@ export async function findSimilarUrls(
   urlType?: UrlType,
 ): Promise<SimilarUrlsPage> {
   const body = await unwrap(
-    getClient().search.similarUrls({ query: { url, page, limit, urlType } }),
+    getClient().search.similarUrls({
+      // `cardType` postdates the SDK types, so it's spread in untyped (same
+      // loophole ts-rest leaves open at runtime). URL-only because the UI
+      // renders URL cards; annotation hits would break the mapping below.
+      query: { url, page, limit, urlType, ...({ cardType: "URL" } as object) },
+    }),
   );
   return {
-    urls: body.urls.map((u) => ({
+    urls: urlHits(body).map((u) => ({
       metadata: toMetadata(u.metadata),
       libraryCount: u.urlLibraryCount,
       inLibrary: u.urlInLibrary ?? false,
@@ -398,11 +425,20 @@ export async function searchSemble(
 ): Promise<SearchPage> {
   const body = await unwrap(
     getClient().cards.searchCards({
-      query: { searchQuery: query.trim(), page, limit, urlType },
+      // `cardType` postdates the SDK types, so it's spread in untyped (same
+      // loophole ts-rest leaves open at runtime). URL-only because the UI
+      // renders URL cards; annotation hits would break the mapping below.
+      query: {
+        searchQuery: query.trim(),
+        page,
+        limit,
+        urlType,
+        ...({ cardType: "URL" } as object),
+      },
     }),
   );
   return {
-    urls: body.urls.map((u) => ({
+    urls: urlHits(body).map((u) => ({
       metadata: toMetadata(u.metadata),
       libraryCount: u.urlLibraryCount,
       inLibrary: u.urlInLibrary ?? false,

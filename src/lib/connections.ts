@@ -88,7 +88,13 @@ export async function listConnectionsForUrl(
   limit = 20,
 ): Promise<ConnectionsPage> {
   const body = await unwrap(
-    getClient().connections.connectionsForUrl({ query: { url, page, limit } }),
+    getClient().connections.connectionsForUrl({
+      // `anchorType` postdates the SDK types, so it's spread in untyped (same
+      // loophole ts-rest leaves open at runtime). URL-only: annotation (CARD)
+      // endpoints nest their payload under `.card` and would break the
+      // metadata mapping below — this view only renders URL-to-URL links.
+      query: { url, page, limit, ...({ anchorType: "URL" } as object) },
+    }),
   );
   return {
     connections: body.connections.map((item) => {
