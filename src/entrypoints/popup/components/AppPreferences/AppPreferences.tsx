@@ -1,4 +1,4 @@
-import { Divider, Group, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useOpenMode } from "../../../../lib/hooks";
 import type { OpenMode } from "../../../../lib/openMode";
 import { canUseSidePanel } from "../../../../lib/sidepanel";
@@ -49,31 +49,33 @@ export function AppPreferences() {
   if (!canUseSidePanel()) return null;
 
   return (
-    <>
-      <Divider />
-      <Stack gap={6}>
-        <Text fz="sm" fw={500}>
-          Open Semble in
-        </Text>
-        <Group gap="xs" grow role="radiogroup" aria-label="Open Semble in">
-          <ModeOption
-            label="Popup"
-            mode="popup"
-            checked={mode === "popup"}
-            onSelect={setMode}
-          />
-          <ModeOption
-            label="Side panel"
-            mode="sidepanel"
-            checked={mode === "sidepanel"}
-            onSelect={setMode}
-          />
-        </Group>
-        <Text fz="xs" c="dimmed">
-          The side panel's position (left or right) can be changed in your
-          browser settings.
-        </Text>
-      </Stack>
-    </>
+    <Stack gap={6}>
+      <Text fz="sm" id="display-mode-label">
+        Choose what opens when you click Semble's icon in the toolbar.
+      </Text>
+      <Group
+        gap="xs"
+        grow
+        role="radiogroup"
+        aria-labelledby="display-mode-label"
+      >
+        <ModeOption
+          label="Popup"
+          mode="popup"
+          checked={mode === "popup"}
+          onSelect={setMode}
+        />
+        <ModeOption
+          label="Side panel"
+          mode="sidepanel"
+          checked={mode === "sidepanel"}
+          onSelect={setMode}
+        />
+      </Group>
+      <Text fz="xs" c="dimmed">
+        You can move the side panel to the left or right in your browser's
+        settings.
+      </Text>
+    </Stack>
   );
 }

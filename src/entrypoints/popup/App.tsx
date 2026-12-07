@@ -27,8 +27,6 @@ import {
 } from "../../lib/saveAllTabs";
 import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
-import { AccountSettings } from "./components/AccountSettings";
-import { AppPreferences } from "./components/AppPreferences";
 import { ApiKeyForm } from "./components/ApiKeyForm";
 import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
@@ -36,6 +34,10 @@ import { SaveAllConfirm } from "./components/SaveAllConfirm";
 import { SaveAllProgress } from "./components/SaveAllProgress";
 import { ScopeMissingNotice } from "./components/ScopeMissingNotice";
 import { SearchTab } from "./components/SearchTab";
+import {
+  SettingsView,
+  type SettingsSection,
+} from "./components/SettingsView";
 import headerBg from "../../assets/semble-header-bg.webp";
 import headerBgDark from "../../assets/semble-header-bg-dark.webp";
 
@@ -44,6 +46,13 @@ type Phase = "loading" | "no-key" | "unsupported" | "error" | "ready";
 function App(props: { surface?: "popup" | "sidepanel" }) {
   const surface = props.surface ?? "popup";
   const [view, setView] = useState<"main" | "search" | "settings">("main");
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection | null>(null);
+
+  const openSettings = () => {
+    setSettingsSection(null);
+    setView("settings");
+  };
 
   const tabUrl = useActiveTabUrl();
   const profile = useMyProfile();
@@ -120,8 +129,13 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       <AppHeader
         view={view}
         onOpenSearch={() => setView("search")}
-        onOpenSettings={() => setView("settings")}
-        onBack={() => setView("main")}
+        onOpenSettings={openSettings}
+        // From a settings page, back returns to the settings index
+        onBack={() =>
+          view === "settings" && settingsSection
+            ? setSettingsSection(null)
+            : setView("main")
+        }
         profile={profile.data}
         hasKey={hasKey}
       />
@@ -135,13 +149,11 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
           <SearchTab active />
         </Stack>
       ) : view === "settings" && hasKey ? (
-        <Stack gap="md">
-          <Text fw={600} fz="lg">
-            Settings
-          </Text>
-          <AccountSettings onCleared={() => setView("main")} />
-          <AppPreferences />
-        </Stack>
+        <SettingsView
+          section={settingsSection}
+          onSectionChange={setSettingsSection}
+          onCleared={() => setView("main")}
+        />
       ) : showProgress && saveAllJob!.status === "confirm" ? (
         <SaveAllConfirm
           // Remount per request so the checkboxes reset to all-selected.
@@ -162,7 +174,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
           url={url}
           urlState={urlState}
           collections={collections}
-          onOpenSettings={() => setView("settings")}
+          onOpenSettings={openSettings}
         />
       )}
     </Card>

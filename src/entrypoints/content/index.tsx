@@ -24,6 +24,11 @@ import {
   ANNOTATE_SELECTION_MESSAGE,
   type AnnotateSelectionResponse,
 } from "../../lib/annotationFlow";
+import {
+  blockedSitesStore,
+  isBlockedSite,
+  selectionToolbarStore,
+} from "../../lib/annotationSettings";
 import { theme } from "../../styles/theme";
 import { AnnotationPopover } from "./components/AnnotationPopover";
 import { isEditableSelection, selectorFromSelection } from "./lib/selection";
@@ -86,6 +91,31 @@ export default defineContentScript({
     let mounting: Promise<void> | undefined;
     let passageCount = 0;
 
+    // Settings, kept current as they change in the popup or options page.
+    // Until storage answers, nothing is offered.
+    let showToolbar = false;
+    let isBlocked = true;
+    const applyBlockedSites = (sites: string[] | null) => {
+      isBlocked = isBlockedSite(location.href, sites ?? []);
+      // A note being written keeps its draft; it closes from its own buttons
+      if (isBlocked && getSession()?.stage !== "note") close();
+    };
+    const settingsLoaded = Promise.all([
+      selectionToolbarStore()
+        .getValue()
+        .then((value) => (showToolbar = value)),
+      blockedSitesStore().getValue().then(applyBlockedSites),
+    ]);
+    const unwatchToolbar = selectionToolbarStore().watch((value) => {
+      showToolbar = value ?? true;
+      if (!showToolbar && getSession()?.stage === "select") close();
+    });
+    const unwatchSites = blockedSitesStore().watch(applyBlockedSites);
+    ctx.onInvalidated(() => {
+      unwatchToolbar();
+      unwatchSites();
+    });
+
     /** Mounts the UI on first use, so pages never annotated pay nothing. */
     function ensureUi(): Promise<void> {
       mounting ??= createShadowRootUi(ctx, {
@@ -141,7 +171,7 @@ export default defineContentScript({
     function handleSelection(): void {
       // After an extension reload this script is orphaned: its messages
       // would all fail, so it offers nothing (the fresh script takes over)
-      if (ctx.isInvalid) return;
+      if (ctx.isInvalid || isBlocked || !showToolbar) return;
       // Writing a note owns the passage until it closes
       if (getSession()?.stage === "note") return;
 
@@ -167,14 +197,17 @@ export default defineContentScript({
      * follows.
      */
     async function annotateSelection(): Promise<AnnotateSelectionResponse> {
+      // Read the selection before awaiting anything, while it's still there
+      const passage = selectedPassage();
+      await settingsLoaded;
+      if (isBlocked) return { ok: false, reason: "blocked" };
       // An open note form keeps its draft; it's on screen, so nothing is lost
       if (getSession()?.stage === "note") return { ok: true };
-      const passage = selectedPassage();
-      if (!passage) return { ok: false };
+      if (!passage) return { ok: false, reason: "unanchorable" };
       try {
         await ensureUi();
       } catch {
-        return { ok: false };
+        return { ok: false, reason: "unanchorable" };
       }
       open(passage);
       annotate();

@@ -1,26 +1,33 @@
 import { Anchor, Card, Center, Stack, Text, Title } from "@mantine/core";
 import { useApiKey } from "../../lib/hooks";
-import { AccountSettings, KeyForm } from "../popup/components/AccountSettings";
-import { AppPreferences } from "../popup/components/AppPreferences";
+import { KeyForm } from "../popup/components/AccountSettings";
+import { useState } from "react";
+import {
+  SettingsView,
+  type SettingsSection,
+} from "../popup/components/SettingsView";
 
 /** Extension settings page: view, set/replace, and clear the API key. */
 function App() {
   const apiKey = useApiKey();
+  const [section, setSection] = useState<SettingsSection | null>(null);
 
   return (
     <Center mih="100vh" p="md">
       <Card w={480} withBorder radius="lg" p="lg">
-        <Stack gap="md">
-          <Title order={3}>Semble Settings</Title>
-          {apiKey ? (
-            <>
-              <AccountSettings />
-              <AppPreferences />
-            </>
-          ) : (
+        {apiKey ? (
+          <SettingsView
+            section={section}
+            onSectionChange={setSection}
+            onCleared={() => setSection(null)}
+            withBackButton
+          />
+        ) : (
+          <Stack gap="md">
+            <Title order={3}>Semble Settings</Title>
             <SetupView />
-          )}
-        </Stack>
+          </Stack>
+        )}
       </Card>
     </Center>
   );

@@ -85,9 +85,9 @@ export interface AnnotateSelectionMessage {
 }
 
 /**
- * Reply to {@link ANNOTATE_SELECTION_MESSAGE}: false when the selection
- * can't be anchored (e.g. it's in a form field).
+ * Reply to {@link ANNOTATE_SELECTION_MESSAGE}. Not ok when the site is
+ * blocked, or the selection can't be anchored (e.g. it's in a form field).
  */
-export interface AnnotateSelectionResponse {
-  ok: boolean;
-}
+export type AnnotateSelectionResponse =
+  | { ok: true }
+  | { ok: false; reason: "blocked" | "unanchorable" };

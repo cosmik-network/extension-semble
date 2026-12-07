@@ -23,6 +23,7 @@ import {
   type SavePageMessage,
   type UpdateAnnotationNoteMessage,
 } from "../lib/annotationFlow";
+import { blockedSitesStore, isBlockedSite } from "../lib/annotationSettings";
 import { describeError } from "../lib/errors";
 import {
   addToLibrary,
@@ -86,15 +87,21 @@ async function setBadge(tabId: number, saved: boolean): Promise<void> {
 
 /**
  * Evaluates whether `url` is in the user's library and updates the tab's badge.
- * Clears the badge for unsupported URLs or when signed out. `force` bypasses the
- * cache (used after a save/remove).
+ * Clears the badge for unsupported URLs, blocked sites or when signed out.
+ * `force` bypasses the cache (used after a save/remove).
  */
 async function evaluateTab(
   tabId: number,
   url: string | undefined,
   force = false,
 ): Promise<void> {
-  if (!getApiKey() || !isSupportedUrl(url)) {
+  // Read fresh each time: after a service-worker restart, nothing in memory
+  // can be trusted to have loaded yet
+  if (
+    !getApiKey() ||
+    !isSupportedUrl(url) ||
+    isBlockedSite(url, await blockedSitesStore().getValue())
+  ) {
     await setBadge(tabId, false);
     return;
   }
@@ -112,6 +119,16 @@ async function evaluateTab(
     // Network/auth error — leave the badge cleared rather than misreport.
     await setBadge(tabId, false);
   }
+}
+
+/** Re-evaluates the badge for the visible tab in every window. */
+async function evaluateVisibleTabs(): Promise<void> {
+  const tabs = await browser.tabs.query({ active: true });
+  await Promise.all(
+    tabs.map((tab) =>
+      tab.id != null ? evaluateTab(tab.id, tab.url) : undefined,
+    ),
+  );
 }
 
 /** Re-evaluates the badge for the currently active tab. */
@@ -416,6 +433,15 @@ async function annotateSelectionFromMenu(
   if (!requireApiKey()) return;
   const url = info.pageUrl ?? tab?.url;
   if (!isSupportedUrl(url)) return;
+  const notifyBlocked = () =>
+    notify(
+      "Semble is off on this site",
+      "Remove it from your blocked sites in Settings to annotate here.",
+    );
+  if (isBlockedSite(url, await blockedSitesStore().getValue())) {
+    notifyBlocked();
+    return;
+  }
 
   if (tab?.id != null && !info.frameId) {
     const message: AnnotateSelectionMessage = {
@@ -426,6 +452,10 @@ async function annotateSelectionFromMenu(
         frameId: 0,
       })) as AnnotateSelectionResponse | undefined;
       if (response?.ok) return;
+      if (response?.reason === "blocked") {
+        notifyBlocked();
+        return;
+      }
       if (response) {
         notify(
           "Can't annotate this selection",
@@ -509,7 +539,7 @@ async function handleSavePage(
   try {
     await addToLibrary({ url });
     savedCache.set(url, true);
-    if (sender.tab?.id != null) await setBadge(sender.tab.id, true);
+    if (sender.tab?.id != null) await evaluateTab(sender.tab.id, url);
     broadcastAnnotationsChanged();
     return { ok: true };
   } catch (err) {
@@ -521,6 +551,9 @@ async function handleSavePage(
 export default defineBackground(() => {
   // Load the stored key (and keep it fresh) before any API call.
   void initApiKey().then(() => evaluateActiveTab());
+
+  // Blocking or unblocking a site changes which badges show.
+  blockedSitesStore().watch(() => void evaluateVisibleTabs());
 
   // Apply the popup/side-panel open preference, and react to changes.
   const openMode = openModeStore();
@@ -613,7 +646,9 @@ export default defineBackground(() => {
       try {
         await addToLibrary({ url, note });
         savedCache.set(url, true);
-        if (tab?.id != null) await setBadge(tab.id, true);
+        // The badge is the tab's, so it follows the tab's own URL (a saved
+        // link is another page)
+        if (tab?.id != null) await evaluateTab(tab.id, tab.url);
         notify("Saved to Semble", url);
       } catch (err) {
         notify("Couldn't save to Semble", describeError(err) ?? "Please try again.");

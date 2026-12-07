@@ -1,0 +1,29 @@
+.row {
+  display: block;
+  width: 100%;
+  /* Inside the card's edge, so neighbours and the card don't cover it */
+  outline-offset: -2px;
+
+  /* Rows meet the card's rounded corners; the card itself doesn't clip,
+     which would cut off the focus ring */
+  &:first-of-type {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+
+  &:last-of-type {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+  }
+
+  @mixin hover {
+    background-color: light-dark(
+      var(--mantine-color-gray-0),
+      var(--mantine-color-dark-6)
+    );
+  }
+}
+
+.groupLabel {
+  letter-spacing: 0.05em;
+}
