@@ -1,3 +1,4 @@
+import type { AnnotationSortField, SortOrder } from "../annotations";
 import type { CollectionAccessType, UrlType } from "../library";
 
 /**
@@ -55,7 +56,14 @@ export const queryKeys = {
   },
   annotations: {
     all: ["annotations"] as const,
-    forUrl: (url: string) => ["annotations", "forUrl", url] as const,
+    // Prefix-matches every sort, so `forUrl(url)` alone refreshes them all.
+    forUrl: (
+      url: string,
+      sort?: { sortBy: AnnotationSortField; sortOrder: SortOrder },
+    ) =>
+      sort
+        ? (["annotations", "forUrl", url, sort.sortBy, sort.sortOrder] as const)
+        : (["annotations", "forUrl", url] as const),
     libraryStatus: (url: string, exact: string) =>
       ["annotations", "libraryStatus", url, exact] as const,
     // Lookups are keyed by whichever identity resolved them (cid, or the

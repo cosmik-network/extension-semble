@@ -47,6 +47,8 @@ export interface AnnotationCard {
 /** Sort fields shared by the card-sorted annotation lists. */
 export type AnnotationSortField = "createdAt" | "updatedAt" | "libraryCount";
 
+export type SortOrder = "asc" | "desc";
+
 // -- wire shapes (module-private; mapped at the boundary below) --
 
 interface AnnotationCardWire {
@@ -245,6 +247,7 @@ export async function listAnnotationsForUrl(
   page = 1,
   limit = 20,
   sortBy: AnnotationSortField = "createdAt",
+  sortOrder: SortOrder = "desc",
 ): Promise<AnnotationsPage> {
   const body = await xrpcGet<{
     annotations: {
@@ -269,7 +272,7 @@ export async function listAnnotationsForUrl(
     page,
     limit,
     sortBy,
-    sortOrder: "desc",
+    sortOrder,
   });
   return {
     annotations: body.annotations.map((passage) => ({
