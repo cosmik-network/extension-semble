@@ -1,0 +1,18 @@
+.root {
+  position: relative;
+}
+
+/* The whole card opens the passage on Semble */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Masked content, like the passage's Spoiler, would otherwise paint over it */
+  z-index: 1;
+}
+
+/* Paint interactive descendants above the link; :where lets self-positioned ones keep their layout. */
+:where(.root :is(a, button):not(.link)) {
+  position: relative;
+  z-index: 2;
+}

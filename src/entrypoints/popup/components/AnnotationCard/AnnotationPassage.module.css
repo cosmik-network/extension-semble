@@ -1,0 +1,54 @@
+/* Column-reverse puts the control, which Mantine renders first, under the text */
+.root {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Mantine reserves room below the passage for an absolute control */
+.root[data-has-spoiler] {
+  margin-bottom: 0;
+}
+
+.content {
+  align-self: stretch;
+}
+
+/* A pale wash behind each wrapped line, like a highlight */
+.mark {
+  padding: 1px 3px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+
+  @mixin light {
+    background-color: var(--mantine-color-yellow-0);
+  }
+
+  @mixin dark {
+    background-color: rgb(255 224 102 / 0.12);
+  }
+}
+
+/* Fades the last visible line while the passage is clamped */
+.root:has(.control[aria-expanded="false"]) .content {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 1lh),
+    rgb(0 0 0 / 0.15)
+  );
+}
+
+/* Set through Text's variables: its own font-size rule loads after this
+   module and would otherwise win, leaving the control at md */
+.control {
+  --text-fz: var(--mantine-font-size-xs);
+  --text-lh: var(--mantine-line-height-xs);
+}
+
+/* Back in the flow (Mantine hangs it absolutely below the passage, into the
+   card's gap). Doubled up to outrank Mantine's rule, which loads later. */
+.root .control {
+  position: static;
+}

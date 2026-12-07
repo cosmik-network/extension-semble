@@ -2,7 +2,8 @@ import { Stack } from "@mantine/core";
 import { FiEdit3 } from "react-icons/fi";
 import { useAnnotationsForUrl } from "../../../../lib/queries";
 import { InfiniteList } from "../InfiniteList";
-import { AnnotationItem } from "./AnnotationItem";
+import { AnnotationCard } from "../AnnotationCard";
+import { ErrorBoundary } from "../ErrorBoundary";
 
 /**
  * Infinite list of annotated passages on the current page — one entry per
@@ -18,7 +19,12 @@ export function AnnotationsTab(props: { url: string; active: boolean }) {
         query={query}
         getItems={(page) => page.annotations}
         getKey={(item) => item.id}
-        renderItem={(item) => <AnnotationItem annotation={item} />}
+        renderItem={(item) => (
+          // One malformed passage drops its own card, not the whole popup
+          <ErrorBoundary fallback={null}>
+            <AnnotationCard annotation={item} />
+          </ErrorBoundary>
+        )}
         emptyMessage="No annotations on this page yet — highlight text to add one"
         emptyIcon={FiEdit3}
       />

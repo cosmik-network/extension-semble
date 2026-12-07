@@ -18,6 +18,8 @@ export function useRemoveFromLibrary() {
         queryClient.invalidateQueries({ queryKey: queryKeys.savers.all }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
+        // The card may have been an annotation (its passage's counts changed).
+        queryClient.invalidateQueries({ queryKey: queryKeys.annotations.all }),
         // Search results' "Saved" badges no longer apply to this URL.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
       ]);
