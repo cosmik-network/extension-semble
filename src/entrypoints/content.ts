@@ -199,10 +199,9 @@ export default defineContentScript({
           | { ok?: boolean }
           | undefined;
         ok = !!response?.ok;
-      } catch (err) {
+      } catch {
         // Background unreachable — surfaces as the pill's failed state; the
         // background's notification copy covers API-level failures.
-        console.warn("[semble] annotate message failed", err);
       }
       setState(ok ? "saved" : "failed");
       if (ok) document.getSelection()?.removeAllRanges();
