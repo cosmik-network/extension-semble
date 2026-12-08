@@ -53,19 +53,30 @@ export function normalizeSite(input: string): string | undefined {
   }
 }
 
+/**
+ * The entries that block the URL: its own host's and any parent domain's.
+ * Empty when the site isn't blocked.
+ */
+export function blockingSites(
+  url: string | undefined,
+  sites: readonly string[],
+): string[] {
+  if (!url || sites.length === 0) return [];
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch {
+    return [];
+  }
+  return sites.filter(
+    (site) => hostname === site || hostname.endsWith(`.${site}`),
+  );
+}
+
 /** Whether the URL's host is one of the sites, or a subdomain of one. */
 export function isBlockedSite(
   url: string | undefined,
   sites: readonly string[],
 ): boolean {
-  if (!url || sites.length === 0) return false;
-  let hostname: string;
-  try {
-    hostname = new URL(url).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
-  return sites.some(
-    (site) => hostname === site || hostname.endsWith(`.${site}`),
-  );
+  return blockingSites(url, sites).length > 0;
 }

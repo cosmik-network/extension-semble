@@ -23,7 +23,12 @@ import {
   type SavePageMessage,
   type UpdateAnnotationNoteMessage,
 } from "../lib/annotationFlow";
-import { blockedSitesStore, isBlockedSite } from "../lib/annotationSettings";
+import {
+  blockedSitesStore,
+  blockingSites,
+  isBlockedSite,
+  normalizeSite,
+} from "../lib/annotationSettings";
 import { describeError } from "../lib/errors";
 import {
   addToLibrary,
@@ -144,6 +149,8 @@ async function evaluateActiveTab(force = false): Promise<void> {
   }
 }
 
+const BLOCK_SITE_MENU_ID = "semble-block-site";
+
 const MENU_ITEMS = [
   { id: "semble-save-page", title: "Save page to Semble", contexts: ["page"] },
   { id: "semble-save-link", title: "Save link to Semble", contexts: ["link"] },
@@ -160,6 +167,11 @@ const MENU_ITEMS = [
   {
     id: "semble-save-window",
     title: "Save all tabs in this window to Semble",
+    contexts: ["page"],
+  },
+  {
+    id: BLOCK_SITE_MENU_ID,
+    title: "Block this site",
     contexts: ["page"],
   },
 ] as const;
@@ -359,7 +371,67 @@ function createMenus(): void {
         contexts: [...item.contexts],
       });
     }
+    void updateBlockSiteMenu();
   });
+}
+
+// --- Block this site -------------------------------------------------------
+
+/**
+ * What the block menu item does on a page: unblock the entries blocking it,
+ * or block its own host. Undefined where it doesn't apply.
+ */
+function blockSiteAction(
+  url: string | undefined,
+  sites: readonly string[],
+): { block: string } | { unblock: string[] } | undefined {
+  if (!isSupportedUrl(url) || isSembleWebUrl(url)) return undefined;
+  const blocking = blockingSites(url, sites);
+  if (blocking.length > 0) return { unblock: blocking };
+  const site = normalizeSite(url);
+  return site ? { block: site } : undefined;
+}
+
+let blockMenuUpdate = 0;
+
+/**
+ * Chrome can't retitle a menu as it opens, so the block item follows the
+ * focused window's active tab instead.
+ */
+async function updateBlockSiteMenu(): Promise<void> {
+  // Calls arrive in bursts; only the latest may write the title
+  const update = ++blockMenuUpdate;
+  try {
+    const [[tab], sites] = await Promise.all([
+      browser.tabs.query({ active: true, lastFocusedWindow: true }),
+      blockedSitesStore().getValue(),
+    ]);
+    if (update !== blockMenuUpdate) return;
+    const toggle = blockSiteAction(tab?.url, sites);
+    await browser.contextMenus.update(BLOCK_SITE_MENU_ID, {
+      visible: toggle != null,
+      title:
+        toggle == null
+          ? "Block this site"
+          : "block" in toggle
+            ? `Block Semble on ${toggle.block}`
+            : `Unblock Semble on ${toggle.unblock.join(", ")}`,
+    });
+  } catch {
+    // Menu not created yet; createMenus updates it once it is
+  }
+}
+
+async function toggleBlockedSiteFromMenu(url: string | undefined) {
+  const store = blockedSitesStore();
+  const sites = await store.getValue();
+  const toggle = blockSiteAction(url, sites);
+  if (!toggle) return;
+  await store.setValue(
+    "block" in toggle
+      ? [...sites, toggle.block]
+      : sites.filter((s) => !toggle.unblock.includes(s)),
+  );
 }
 
 // --- Selection annotation (content script) ---------------------------------
@@ -559,9 +631,13 @@ async function handleSavePage(
 export default defineBackground(() => {
   // Load the stored key (and keep it fresh) before any API call.
   void initApiKey().then(() => evaluateActiveTab());
+  void updateBlockSiteMenu();
 
   // Blocking or unblocking a site changes which badges show.
-  blockedSitesStore().watch(() => void evaluateVisibleTabs());
+  blockedSitesStore().watch(() => {
+    void evaluateVisibleTabs();
+    void updateBlockSiteMenu();
+  });
 
   // Apply the popup/side-panel open preference, and react to changes.
   const openMode = openModeStore();
@@ -584,6 +660,7 @@ export default defineBackground(() => {
 
   // --- Toolbar badge --------------------------------------------------------
   browser.tabs.onActivated.addListener(({ tabId }) => {
+    void updateBlockSiteMenu();
     browser.tabs.get(tabId).then(
       (tab) => evaluateTab(tabId, tab?.url),
       () => {}, // tab closed before we could read it
@@ -595,8 +672,11 @@ export default defineBackground(() => {
     if (changeInfo.url || changeInfo.status === "complete") {
       if (changeInfo.url) savedCache.delete(changeInfo.url);
       void evaluateTab(tabId, tab.url);
+      if (tab.active) void updateBlockSiteMenu();
     }
   });
+
+  browser.windows.onFocusChanged.addListener(() => void updateBlockSiteMenu());
 
   // Popup saves/removes happen in another context; refresh on its signal.
   browser.runtime.onMessage.addListener((message, sender) => {
@@ -630,6 +710,10 @@ export default defineBackground(() => {
     if (info.menuItemId === "semble-save-window") {
       if (!requireApiKey()) return;
       void requestSaveAllTabs(tab?.windowId);
+      return;
+    }
+    if (info.menuItemId === BLOCK_SITE_MENU_ID) {
+      void toggleBlockedSiteFromMenu(info.pageUrl ?? tab?.url);
       return;
     }
     if (info.menuItemId === "semble-annotate-selection") {
