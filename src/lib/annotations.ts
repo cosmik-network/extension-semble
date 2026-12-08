@@ -240,7 +240,8 @@ export interface AnnotationsPage {
 
 /**
  * Lists every annotated passage on a URL — one entry per unique passage, not
- * per card. Pages are 1-based.
+ * per card. Pages are 1-based. Pass `authorIds` to restrict cards to those
+ * authors; passage counts stay entity-level across all authors.
  */
 export async function listAnnotationsForUrl(
   url: string,
@@ -248,6 +249,7 @@ export async function listAnnotationsForUrl(
   limit = 20,
   sortBy: AnnotationSortField = "createdAt",
   sortOrder: SortOrder = "desc",
+  authorIds?: string[],
 ): Promise<AnnotationsPage> {
   const body = await xrpcGet<{
     annotations: {
@@ -273,6 +275,7 @@ export async function listAnnotationsForUrl(
     limit,
     sortBy,
     sortOrder,
+    authorIds,
   });
   return {
     annotations: body.annotations.map((passage) => ({
@@ -323,9 +326,7 @@ export async function getAnnotation(input: {
     noteCount?: number;
   }>("network.cosmik.card.getAnnotation", input);
   return {
-    annotation: body.annotation
-      ? toAnnotationCard(body.annotation)
-      : undefined,
+    annotation: body.annotation ? toAnnotationCard(body.annotation) : undefined,
     cid: body.cid,
     exact: body.exact,
     collectionCount: body.collectionCount,

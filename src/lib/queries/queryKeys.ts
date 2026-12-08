@@ -19,8 +19,7 @@ export const queryKeys = {
     // These live under `collections` so the mutations' `collections.all`
     // invalidations (card added/removed) refresh them too.
     forUrl: (url: string) => ["collections", "forUrl", url] as const,
-    recommended: (url: string) =>
-      ["collections", "recommended", url] as const,
+    recommended: (url: string) => ["collections", "recommended", url] as const,
     preview: (collectionId: string) =>
       ["collections", "preview", collectionId] as const,
   },
@@ -56,23 +55,32 @@ export const queryKeys = {
   },
   annotations: {
     all: ["annotations"] as const,
-    // Prefix-matches every sort, so `forUrl(url)` alone refreshes them all.
+    // Prefix-matches every sort/filter, so `forUrl(url)` alone refreshes them
+    // all. Author-filtered lists key separately from unfiltered ones.
     forUrl: (
       url: string,
-      sort?: { sortBy: AnnotationSortField; sortOrder: SortOrder },
+      sort?: {
+        sortBy: AnnotationSortField;
+        sortOrder: SortOrder;
+        authorIds?: string[];
+      },
     ) =>
       sort
-        ? (["annotations", "forUrl", url, sort.sortBy, sort.sortOrder] as const)
+        ? ([
+            "annotations",
+            "forUrl",
+            url,
+            sort.sortBy,
+            sort.sortOrder,
+            sort.authorIds ?? null,
+          ] as const)
         : (["annotations", "forUrl", url] as const),
     libraryStatus: (url: string, exact: string) =>
       ["annotations", "libraryStatus", url, exact] as const,
     // Lookups are keyed by whichever identity resolved them (cid, or the
     // url + exact pair) so the two modes cache separately.
-    lookup: (
-      cid: string | null,
-      url: string | null,
-      exact: string | null,
-    ) => ["annotations", "lookup", cid, url, exact] as const,
+    lookup: (cid: string | null, url: string | null, exact: string | null) =>
+      ["annotations", "lookup", cid, url, exact] as const,
     notes: (url: string, exact: string) =>
       ["annotations", "notes", url, exact] as const,
     savers: (url: string, exact: string) =>
