@@ -169,7 +169,7 @@ async function xrpcFetch(nsid: string, init: RequestInit): Promise<unknown> {
 
 /**
  * GETs an xrpc endpoint the SDK doesn't expose yet. `undefined`/`null` params
- * are omitted; array params repeat their key (ts-rest's convention).
+ * are omitted; array params repeat as `key[]`.
  */
 export async function xrpcGet<T>(
   nsid: string,
@@ -179,7 +179,10 @@ export async function xrpcGet<T>(
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null) continue;
     if (Array.isArray(value)) {
-      for (const item of value) params.append(key, String(item));
+      // `key[]` so the server's extended query parser yields an array even
+      // for one item — a bare repeated `key` with a single value parses as a
+      // string, which the contract's z.array() rejects with a 400.
+      for (const item of value) params.append(`${key}[]`, String(item));
     } else {
       params.set(key, String(value));
     }
