@@ -31,6 +31,7 @@ import {
   removeFromLibrary,
 } from "../lib/library";
 import { getApiKey, initApiKey, subscribeApiKey } from "../lib/semble";
+import { isSembleWebUrl } from "../lib/sembleWeb";
 import { BADGE_REFRESH_MESSAGE } from "../lib/badge";
 import { openModeStore, type OpenMode } from "../lib/openMode";
 import {
@@ -433,6 +434,13 @@ async function annotateSelectionFromMenu(
   if (!requireApiKey()) return;
   const url = info.pageUrl ?? tab?.url;
   if (!isSupportedUrl(url)) return;
+  if (isSembleWebUrl(url)) {
+    notify(
+      "Annotate in the reader",
+      "On Semble, select text in the reader to annotate it.",
+    );
+    return;
+  }
   const notifyBlocked = () =>
     notify(
       "Semble is off on this site",

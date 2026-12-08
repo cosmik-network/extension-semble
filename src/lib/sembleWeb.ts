@@ -3,6 +3,25 @@
 const SEMBLE_WEB_URL =
   import.meta.env.VITE_SEMBLE_WEB_URL ?? "https://semble.so";
 
+const SEMBLE_WEB_ORIGINS = new Set(
+  [
+    SEMBLE_WEB_URL,
+    "https://semble.so",
+    "https://www.semble.so",
+    "https://dev.semble.so",
+  ].map((url) => new URL(url).origin),
+);
+
+/** Whether the URL is a page of the Semble web app. */
+export function isSembleWebUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    return SEMBLE_WEB_ORIGINS.has(new URL(url).origin);
+  } catch {
+    return false;
+  }
+}
+
 /** The web app's profile page for a user handle. */
 export function sembleProfileUrl(handle: string): string {
   return `${SEMBLE_WEB_URL}/profile/${handle}`;

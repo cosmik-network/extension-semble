@@ -29,6 +29,7 @@ import {
   isBlockedSite,
   selectionToolbarStore,
 } from "../../lib/annotationSettings";
+import { isSembleWebUrl } from "../../lib/sembleWeb";
 import { theme } from "../../styles/theme";
 import { AnnotationPopover } from "./components/AnnotationPopover";
 import { isEditableSelection, selectorFromSelection } from "./lib/selection";
@@ -85,8 +86,16 @@ function App(props: { host: HTMLElement; scale: number }) {
 
 export default defineContentScript({
   matches: ["http://*/*", "https://*/*"],
+  // The web app's reader has its own annotator
+  excludeMatches: [
+    "https://semble.so/*",
+    "https://www.semble.so/*",
+    "https://dev.semble.so/*",
+  ],
   cssInjectionMode: "ui",
   main(ctx) {
+    if (isSembleWebUrl(location.href)) return;
+
     let host: HTMLElement | undefined;
     let mounting: Promise<void> | undefined;
     let passageCount = 0;
