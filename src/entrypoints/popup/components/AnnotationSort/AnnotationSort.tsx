@@ -1,4 +1,6 @@
-import { Button, Group, Scroller } from "@mantine/core";
+import { Button, Menu } from "@mantine/core";
+import { FiCheck, FiChevronDown } from "react-icons/fi";
+import { LuArrowDownUp } from "react-icons/lu";
 import type {
   AnnotationSortField,
   SortOrder,
@@ -37,25 +39,45 @@ interface Props {
   onChange: (value: AnnotationSortKey) => void;
 }
 
-/** Single-select sort for the Annotations tab, styled like UrlTypeFilter. */
+/**
+ * Single-select sort for the Annotations tab: a compact menu button that sits
+ * at the trailing end of the tab's toolbar, after the author filter.
+ */
 export function AnnotationSort(props: Props) {
-  // Must not flex-shrink, or overflowing content (e.g. skeletons) collapses it.
+  const current = ANNOTATION_SORTS.find((option) => option.key === props.value)!;
   return (
-    <Scroller style={{ flexShrink: 0 }}>
-      <Group gap="xxs" wrap="nowrap">
-        {ANNOTATION_SORTS.map((option) => (
-          <Button
-            key={option.key}
-            size="xs"
-            color={props.value === option.key ? "lime" : "gray"}
-            variant={props.value === option.key ? "filled" : "light"}
-            aria-pressed={props.value === option.key}
-            onClick={() => props.onChange(option.key)}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </Group>
-    </Scroller>
+    <Menu shadow="sm" position="bottom-end">
+      <Menu.Target>
+        <Button
+          size="xs"
+          variant="subtle"
+          color="gray"
+          leftSection={<LuArrowDownUp size={14} />}
+          rightSection={<FiChevronDown size={14} />}
+          aria-label={`Sort: ${current.label}`}
+          style={{ flexShrink: 0 }}
+        >
+          {current.label}
+        </Button>
+      </Menu.Target>
+
+      <Menu.Dropdown>
+        {ANNOTATION_SORTS.map((option) => {
+          const active = option.key === props.value;
+          return (
+            <Menu.Item
+              key={option.key}
+              role="menuitemradio"
+              aria-checked={active}
+              fw={active ? 600 : undefined}
+              rightSection={active ? <FiCheck size={14} /> : undefined}
+              onClick={() => props.onChange(option.key)}
+            >
+              {option.label}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
   );
 }
