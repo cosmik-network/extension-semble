@@ -1,0 +1,13 @@
+/* A marker stroke under the word, like the strokes on pages */
+.mark {
+  @mixin light {
+    background: linear-gradient(
+      transparent 70%,
+      var(--mantine-color-yellow-3) 70%
+    );
+  }
+
+  @mixin dark {
+    background: linear-gradient(transparent 70%, rgb(255 224 102 / 0.45) 70%);
+  }
+}

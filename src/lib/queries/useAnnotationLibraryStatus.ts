@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAnnotationLibraryStatus } from "../annotations";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -17,6 +17,6 @@ export function useAnnotationLibraryStatus(
     queryKey: queryKeys.annotations.libraryStatus(url, exact),
     queryFn: () => getAnnotationLibraryStatus(url, exact),
     enabled:
-      !!url && !!exact && !!getApiKey() && (options?.enabled ?? true),
+      !!url && !!exact && hasApiKey() && (options?.enabled ?? true),
   });
 }

@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { findSimilarUrls, type UrlType } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 export const SIMILAR_URLS_PAGE_SIZE = 20;
@@ -22,6 +22,6 @@ export function useSimilarUrls(
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!url && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && hasApiKey() && (options?.enabled ?? true),
   });
 }

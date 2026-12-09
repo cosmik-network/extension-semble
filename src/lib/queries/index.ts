@@ -25,6 +25,7 @@ export {
   useAnnotationsForUrl,
   ANNOTATIONS_PAGE_SIZE,
 } from "./useAnnotationsForUrl";
+export { usePageAnnotations } from "./usePageAnnotations";
 export { useAnnotation } from "./useAnnotation";
 export {
   useNotesForAnnotation,

@@ -1,6 +1,13 @@
 import { browser } from "wxt/browser";
 import { isSupportedUrl } from "../lib/activeTab";
 import {
+  ANNOTATION_EXCLUDE_MATCHES,
+  ANNOTATION_ORIGINS,
+  ANNOTATIONS_TURNED_OFF_MESSAGE,
+  hasAnnotationAccess,
+  watchAnnotationAccess,
+} from "../lib/annotationAccess";
+import {
   addAnnotation,
   updateAnnotationAssociations,
 } from "../lib/annotations";
@@ -35,7 +42,18 @@ import {
   isUrlInLibrary,
   removeFromLibrary,
 } from "../lib/library";
-import { getApiKey, initApiKey, subscribeApiKey } from "../lib/semble";
+import {
+  getApiKey,
+  hasApiKey,
+  handleSembleRpc,
+  initApiKey,
+  SEMBLE_RPC_MESSAGE,
+  SEMBLE_SESSION_CHANGED_MESSAGE,
+  SEMBLE_SESSION_MESSAGE,
+  subscribeApiKey,
+  type SembleRpcMessage,
+  type SembleSessionChange,
+} from "../lib/semble";
 import { isSembleWebUrl } from "../lib/sembleWeb";
 import { BADGE_REFRESH_MESSAGE } from "../lib/badge";
 import { openModeStore, type OpenMode } from "../lib/openMode";
@@ -104,7 +122,7 @@ async function evaluateTab(
   // Read fresh each time: after a service-worker restart, nothing in memory
   // can be trusted to have loaded yet
   if (
-    !getApiKey() ||
+    !hasApiKey() ||
     !isSupportedUrl(url) ||
     isBlockedSite(url, await blockedSitesStore().getValue())
   ) {
@@ -178,7 +196,7 @@ const MENU_ITEMS = [
 
 /** Returns true and notifies/opens options when no key is configured. */
 function requireApiKey(): boolean {
-  if (getApiKey()) return true;
+  if (hasApiKey()) return true;
   notify("Sign in to Semble", "Add your API key to start saving.");
   void browser.runtime.openOptionsPage();
   return false;
@@ -436,6 +454,70 @@ async function toggleBlockedSiteFromMenu(url: string | undefined) {
 
 // --- Selection annotation (content script) ---------------------------------
 
+const CONTENT_SCRIPT_ID = "semble-annotate";
+const CONTENT_SCRIPT_FILE = "/content-scripts/content.js";
+
+let scriptSync: Promise<void> = Promise.resolve();
+
+/**
+ * Registers the annotation content script while site access is granted, and
+ * unregisters it once it's gone. Run at startup too: Firefox forgets
+ * registrations when it restarts. One run at a time, or two could both
+ * register and the second fail as a duplicate.
+ */
+function syncAnnotationScript(): Promise<void> {
+  return (scriptSync = scriptSync.then(async () => {
+    const [hasAccess, registered] = await Promise.all([
+      hasAnnotationAccess(),
+      browser.scripting.getRegisteredContentScripts({
+        ids: [CONTENT_SCRIPT_ID],
+      }),
+    ]);
+    if (hasAccess && registered.length === 0) {
+      await browser.scripting.registerContentScripts([
+        {
+          id: CONTENT_SCRIPT_ID,
+          matches: ANNOTATION_ORIGINS,
+          excludeMatches: ANNOTATION_EXCLUDE_MATCHES,
+          js: [CONTENT_SCRIPT_FILE],
+          runAt: "document_idle",
+        },
+      ]);
+      await injectIntoOpenTabs();
+    } else if (!hasAccess && registered.length > 0) {
+      await browser.scripting.unregisterContentScripts({
+        ids: [CONTENT_SCRIPT_ID],
+      });
+      // Unregistering only spares new pages: stop the ones already running
+      sendToTabs({ type: ANNOTATIONS_TURNED_OFF_MESSAGE });
+    }
+  }).catch((error: unknown) => {
+    console.error("Couldn't update the annotation script", error);
+  }));
+}
+
+/**
+ * Starts annotations in tabs already open when access was granted, rather than
+ * waiting on a reload. A copy already running there (access removed, then
+ * granted again) hands over to the new one: WXT retires the older script.
+ */
+async function injectIntoOpenTabs(): Promise<void> {
+  const tabs = await browser.tabs.query({ url: ANNOTATION_ORIGINS });
+  await Promise.all(
+    tabs.map((tab) => {
+      if (tab.id === undefined || isSembleWebUrl(tab.url)) return;
+      return browser.scripting
+        .executeScript({
+          target: { tabId: tab.id },
+          files: [CONTENT_SCRIPT_FILE],
+        })
+        .catch(() => {
+          // Pages scripts can't run in (the web store, a discarded tab)
+        });
+    }),
+  );
+}
+
 /**
  * Tells an open popup or side panel that annotations changed under it, so it
  * refetches. Fire-and-forget: with no extension page open, nobody listens.
@@ -446,6 +528,21 @@ function broadcastAnnotationsChanged(): void {
     .catch(() => {
       // No receiver — nothing is open to refresh.
     });
+  sendToTabs({ type: ANNOTATIONS_CHANGED_MESSAGE });
+}
+
+/**
+ * Sends a message to every tab's content script (runtime messages never
+ * reach them). Fire-and-forget: tabs without one, like the browser's own
+ * pages, just refuse it.
+ */
+function sendToTabs(message: unknown, exceptTabId?: number): void {
+  void browser.tabs.query({}).then((tabs) => {
+    for (const tab of tabs) {
+      if (tab.id === undefined || tab.id === exceptTabId) continue;
+      void browser.tabs.sendMessage(tab.id, message).catch(() => {});
+    }
+  });
 }
 
 /**
@@ -457,7 +554,7 @@ async function handleAddAnnotation(
   message: AddAnnotationMessage,
   sender: { url?: string; tab?: { id?: number } | null },
 ): Promise<AddAnnotationResponse> {
-  if (!getApiKey()) {
+  if (!hasApiKey()) {
     notify("Sign in to Semble", "Add your API key to start annotating.");
     void browser.runtime.openOptionsPage();
     return { ok: false };
@@ -599,7 +696,7 @@ async function handlePageSavedStatus(
   sender: { url?: string },
 ): Promise<PageSavedStatusResponse> {
   const url = sender.url ?? message.url;
-  if (!getApiKey() || !isSupportedUrl(url)) return {};
+  if (!hasApiKey() || !isSupportedUrl(url)) return {};
   try {
     const saved = savedCache.get(url) ?? (await isUrlInLibrary(url));
     savedCache.set(url, saved);
@@ -615,7 +712,7 @@ async function handleSavePage(
   sender: { url?: string; tab?: { id?: number } | null },
 ): Promise<AnnotationActionResponse> {
   const url = sender.url ?? message.url;
-  if (!getApiKey() || !isSupportedUrl(url)) return { ok: false };
+  if (!hasApiKey() || !isSupportedUrl(url)) return { ok: false };
   try {
     await addToLibrary({ url });
     savedCache.set(url, true);
@@ -651,8 +748,25 @@ export default defineBackground(() => {
     void openSidePanel();
   });
 
+  void syncAnnotationScript();
+  watchAnnotationAccess(() => void syncAnnotationScript());
+
   // Re-evaluate on login; clear stale state on logout.
+  // The key as pages last heard of it. Unset until the first load, which
+  // isn't a change: a worker restart reloads the same key.
+  let announcedKey: { key: string | undefined } | undefined;
+  void initApiKey().then(() => (announcedKey = { key: getApiKey() }));
   subscribeApiKey(() => {
+    const key = getApiKey();
+    if (announcedKey && announcedKey.key !== key) {
+      announcedKey = { key };
+      // Pages drop what they fetched for the old account, or for none
+      const change: SembleSessionChange = {
+        type: SEMBLE_SESSION_CHANGED_MESSAGE,
+        signedIn: !!key,
+      };
+      sendToTabs(change);
+    }
     savedCache.clear();
     void saveAllJobStore().setValue(null);
     void evaluateActiveTab(true);
@@ -682,6 +796,19 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, sender) => {
     if (message?.type === BADGE_REFRESH_MESSAGE) {
       void evaluateActiveTab(true);
+    } else if (message?.type === SEMBLE_SESSION_MESSAGE) {
+      // A content script asking whether there's a key, never for the key
+      return initApiKey().then(() => ({ signedIn: hasApiKey() }));
+    } else if (message?.type === ANNOTATIONS_CHANGED_MESSAGE) {
+      // A change made in the popup, side panel or a page's card: pass it on
+      // to the other pages' strokes (the popup and panel heard it directly)
+      sendToTabs(message, sender.tab?.id);
+    } else if (message?.type === SEMBLE_RPC_MESSAGE) {
+      // A content script's API call (the in-page annotation cards); the key
+      // stays here. Await the key's first load, after a worker restart.
+      return initApiKey().then(() =>
+        handleSembleRpc(message as SembleRpcMessage),
+      );
     } else if (message?.type === ADD_ANNOTATION_MESSAGE) {
       // The returned promises resolve the content script's sendMessage,
       // driving the in-page annotation UI's state.

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { loadUrlState } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -11,7 +11,7 @@ export function useUrlState(url: string) {
   return useQuery({
     queryKey: queryKeys.urlState.byUrl(url),
     queryFn: () => loadUrlState(url),
-    enabled: !!url && !!getApiKey(),
+    enabled: !!url && hasApiKey(),
     // The URL may have been saved/removed outside the popup (context menu),
     // so always refetch on open rather than trusting the staleTime window.
     refetchOnMount: "always",

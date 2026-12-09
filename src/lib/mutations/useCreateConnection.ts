@@ -3,29 +3,41 @@ import { createConnection } from "../connections";
 import { queryKeys } from "../queries/queryKeys";
 
 /**
- * Creates a typed connection between two URLs. One end is always the current
- * page (whichever, after a direction swap), so invalidating both ends keeps
- * the visible connections list fresh either way.
+ * Creates a typed connection. Between two URLs, one end is always the
+ * current page (whichever, after a direction swap), so invalidating both ends
+ * keeps the visible connections list fresh either way. With an annotation at
+ * either end, its passage's connections and counts refresh instead.
  */
 export function useCreateConnection() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createConnection,
-    onSuccess: (_connectionId, variables) =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.connections.byUrl(variables.sourceUrl),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.connections.byUrl(variables.targetUrl),
-        }),
-        // Connection counts changed on both ends.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.urlStats.byUrl(variables.sourceUrl),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.urlStats.byUrl(variables.targetUrl),
-        }),
-      ]),
+    onSuccess: (_connectionId, variables) => {
+      const urls =
+        "source" in variables
+          ? [variables.source, variables.target].flatMap((end) =>
+              end.type === "URL" ? [end.value] : [],
+            )
+          : [variables.sourceUrl, variables.targetUrl];
+      return Promise.all([
+        ...urls.flatMap((url) => [
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.connections.byUrl(url),
+          }),
+          // Connection counts changed on both ends.
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.urlStats.byUrl(url),
+          }),
+        ]),
+        ...("source" in variables
+          ? [
+              // Passage connection counts and "connected" states changed.
+              queryClient.invalidateQueries({
+                queryKey: queryKeys.annotations.all,
+              }),
+            ]
+          : []),
+      ]);
+    },
   });
 }

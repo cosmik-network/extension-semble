@@ -13,7 +13,13 @@ import {
 } from "@mantine/core";
 import { isSupportedUrl } from "../../lib/activeTab";
 import { describeError, isAuthError } from "../../lib/errors";
-import { useApiKey, useSaveAllJob } from "../../lib/hooks";
+import { annotationPromptDismissedStore } from "../../lib/annotationAccess";
+import {
+  useAnnotationAccess,
+  useApiKey,
+  useSaveAllJob,
+  useStoredValue,
+} from "../../lib/hooks";
 import {
   queryKeys,
   useMyCollections,
@@ -28,6 +34,7 @@ import {
 import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
 import { ApiKeyForm } from "./components/ApiKeyForm";
+import { AnnotationsIntro } from "./components/AnnotationsIntro";
 import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
 import { SaveAllConfirm } from "./components/SaveAllConfirm";
@@ -98,9 +105,24 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
   const popupHeight = usePopupMaxHeight(!sidepanel);
   // A bulk save takes over the main view with its own progress UI.
   const showProgress = !!saveAllJob && hasKey && view === "main";
+  // Annotations need site access, asked for here rather than at install,
+  // until it's granted or put off. Dismissed until storage answers, so the
+  // offer doesn't flash for someone who already said Not now.
+  const hasAnnotationAccess = useAnnotationAccess();
+  const [isIntroDismissed] = useStoredValue(
+    annotationPromptDismissedStore,
+    true,
+  );
+  const showIntro =
+    hasKey &&
+    view === "main" &&
+    !showProgress &&
+    hasAnnotationAccess === false &&
+    !isIntroDismissed;
   // Search shares the tall, scrollable height; settings sizes to its content.
   const fixedHeight =
     view === "search" ||
+    showIntro ||
     showProgress ||
     (view === "main" && (phase === "loading" || phase === "ready"));
 
@@ -154,6 +176,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
           onSectionChange={setSettingsSection}
           onCleared={() => setView("main")}
         />
+      ) : showIntro ? (
+        <AnnotationsIntro />
       ) : showProgress && saveAllJob!.status === "confirm" ? (
         <SaveAllConfirm
           // Remount per request so the checkboxes reset to all-selected.

@@ -17,12 +17,36 @@ function createBlockedSitesStore() {
   return storage.defineItem<string[]>("local:blockedSites", { fallback: [] });
 }
 
+/** Which annotations are drawn on pages: yours, and other people's. */
+export interface AnnotationVisibility {
+  mine: boolean;
+  others: boolean;
+}
+
+export const DEFAULT_ANNOTATION_VISIBILITY: AnnotationVisibility = {
+  mine: true,
+  others: true,
+};
+
+function createVisibilityStore() {
+  return storage.defineItem<AnnotationVisibility>(
+    "local:annotationVisibility",
+    { fallback: DEFAULT_ANNOTATION_VISIBILITY },
+  );
+}
+
 let toolbarStore: ReturnType<typeof createToolbarStore> | undefined;
+let visibilityStore: ReturnType<typeof createVisibilityStore> | undefined;
 let sitesStore: ReturnType<typeof createBlockedSitesStore> | undefined;
 
 /** Whether selecting text on a page shows the Annotate toolbar. */
 export function selectionToolbarStore() {
   return (toolbarStore ??= createToolbarStore());
+}
+
+/** Which annotations are drawn on pages. */
+export function annotationVisibilityStore() {
+  return (visibilityStore ??= createVisibilityStore());
 }
 
 /**

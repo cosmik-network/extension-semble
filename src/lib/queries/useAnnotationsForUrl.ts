@@ -4,7 +4,7 @@ import {
   type AnnotationSortField,
   type SortOrder,
 } from "../annotations";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 export const ANNOTATIONS_PAGE_SIZE = 20;
@@ -47,6 +47,6 @@ export function useAnnotationsForUrl(
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!url && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && hasApiKey() && (options?.enabled ?? true),
   });
 }

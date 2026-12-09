@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { listOpenContributedCollections } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -11,6 +11,6 @@ export function useOpenCollections(identifier: string | undefined) {
   return useQuery({
     queryKey: queryKeys.collections.open(identifier ?? ""),
     queryFn: () => listOpenContributedCollections(identifier!),
-    enabled: !!getApiKey() && !!identifier,
+    enabled: hasApiKey() && !!identifier,
   });
 }

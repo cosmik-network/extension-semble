@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRecommendedCollectionsForUrl } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -15,6 +15,6 @@ export function useRecommendedCollections(
   return useQuery({
     queryKey: queryKeys.collections.recommended(url),
     queryFn: () => getRecommendedCollectionsForUrl(url),
-    enabled: !!url && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && hasApiKey() && (options?.enabled ?? true),
   });
 }

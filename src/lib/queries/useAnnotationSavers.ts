@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { listSaversForAnnotation } from "../annotations";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 export const ANNOTATION_SAVERS_PAGE_SIZE = 20;
@@ -22,6 +22,6 @@ export function useAnnotationSavers(
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!url && !!exact && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && !!exact && hasApiKey() && (options?.enabled ?? true),
   });
 }

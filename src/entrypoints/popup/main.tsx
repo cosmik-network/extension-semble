@@ -8,11 +8,15 @@ import "./App.css";
 import { theme } from "../../styles/theme";
 import { queryClient } from "../../lib/queryClient";
 import { initApiKey } from "../../lib/semble";
-import { listenForAnnotationChanges } from "../../lib/annotationChanges";
+import {
+  announceAnnotationChanges,
+  listenForAnnotationChanges,
+} from "../../lib/annotationChanges";
 
 // Load the stored API key before rendering so the first paint doesn't flash
 // the sign-in form for already-signed-in users.
 listenForAnnotationChanges(queryClient);
+announceAnnotationChanges(queryClient);
 
 void initApiKey().then(() => {
   ReactDOM.createRoot(document.getElementById("root")!).render(

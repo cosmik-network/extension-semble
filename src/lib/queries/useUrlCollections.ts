@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { listCollectionsForUrl } from "../urlCollections";
 import { queryKeys } from "./queryKeys";
 
@@ -21,6 +21,6 @@ export function useUrlCollections(
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!url && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && hasApiKey() && (options?.enabled ?? true),
   });
 }

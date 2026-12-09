@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAnnotation } from "../annotations";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -23,7 +23,7 @@ export function useAnnotation(
     queryFn: () => getAnnotation(input),
     enabled:
       (hasCid || hasPassage) &&
-      !!getApiKey() &&
+      hasApiKey() &&
       (options?.enabled ?? true),
   });
 }

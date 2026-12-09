@@ -46,29 +46,46 @@ export function isConnectionType(value: string): value is ConnectionType {
   return (CONNECTION_TYPES as readonly string[]).includes(value);
 }
 
-export interface CreateConnectionInput {
-  sourceUrl: string;
-  targetUrl: string;
+/**
+ * One end of a connection: a URL, or a card id (annotation cards connect by
+ * their card id). Mirrors the wire contract's sourceType/sourceValue pair.
+ */
+export type ConnectionEndpoint =
+  | { type: "URL"; value: string }
+  | { type: "CARD"; value: string };
+
+export type CreateConnectionInput = {
   connectionType?: ConnectionType;
   note?: string;
-}
+} & (
+  | { sourceUrl: string; targetUrl: string }
+  | { source: ConnectionEndpoint; target: ConnectionEndpoint }
+);
 
 /**
- * Creates a typed URL-to-URL connection. Both ends are raw URLs — the server
- * resolves or creates the underlying records, so neither page needs to be in
- * the library first. Returns the new connection's id.
+ * Creates a typed connection. URL ends are raw URLs — the server resolves or
+ * creates the underlying records, so neither page needs to be in the library
+ * first. A CARD end is an annotation card, by id. Returns the new
+ * connection's id.
  */
 export async function createConnection(
   input: CreateConnectionInput,
 ): Promise<string> {
   const note = input.note?.trim();
+  const [source, target]: [ConnectionEndpoint, ConnectionEndpoint] =
+    "source" in input
+      ? [input.source, input.target]
+      : [
+          { type: "URL", value: input.sourceUrl },
+          { type: "URL", value: input.targetUrl },
+        ];
   const body = await unwrap(
     getClient().connections.createConnection({
       body: {
-        sourceType: "URL",
-        sourceValue: input.sourceUrl,
-        targetType: "URL",
-        targetValue: input.targetUrl,
+        sourceType: source.type,
+        sourceValue: source.value,
+        targetType: target.type,
+        targetValue: target.value,
         connectionType: input.connectionType,
         note: note ? note : undefined,
       },

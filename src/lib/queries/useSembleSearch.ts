@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { searchSemble, type UrlType } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 export const SEARCH_PAGE_SIZE = 20;
@@ -23,6 +23,6 @@ export function useSembleSearch(
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!trimmed && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!trimmed && hasApiKey() && (options?.enabled ?? true),
   });
 }

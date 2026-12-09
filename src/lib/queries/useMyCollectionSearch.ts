@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { listMyCollections } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -16,6 +16,6 @@ export function useMyCollectionSearch(input: {
   return useQuery({
     queryKey: queryKeys.collections.mySearch(searchText),
     queryFn: () => listMyCollections({ searchText }),
-    enabled: !!getApiKey() && input.enabled !== false,
+    enabled: hasApiKey() && input.enabled !== false,
   });
 }

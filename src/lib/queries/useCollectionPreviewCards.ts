@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { listCollectionPreviewCards } from "../urlCollections";
 import { queryKeys } from "./queryKeys";
 
@@ -16,6 +16,6 @@ export function useCollectionPreviewCards(
   return useQuery({
     queryKey: queryKeys.collections.preview(collectionId),
     queryFn: () => listCollectionPreviewCards(collectionId, PREVIEW_CARD_COUNT),
-    enabled: !!collectionId && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!collectionId && hasApiKey() && (options?.enabled ?? true),
   });
 }

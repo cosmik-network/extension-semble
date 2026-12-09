@@ -1,0 +1,74 @@
+/* The ticks' colours: darker than the strokes, so a small mark still stands
+   out on any page */
+.mine {
+  --tick: #e0b000;
+}
+
+.others {
+  --tick: #4dabf7;
+}
+
+/* On the right edge, beside the page's own scrollbar; only the ticks take
+   the pointer */
+.rail {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  pointer-events: none;
+}
+
+/* The hit area is taller and wider than the mark it draws */
+.tick {
+  all: unset;
+  position: absolute;
+  right: 0;
+  width: 16px;
+  height: 12px;
+  margin-top: -4px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tick::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  width: 5px;
+  height: 4px;
+  border-radius: 999px;
+  opacity: 0.45;
+  background: var(--tick);
+  transition:
+    width 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Ticks on screen grow to full size; the rest recede */
+.tick[data-in-view]::before {
+  width: 12px;
+  opacity: 1;
+}
+
+.tick:focus-visible::before {
+  width: 14px;
+  opacity: 1;
+  outline: 2px solid var(--mantine-color-blue-filled);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tick:hover::before {
+    width: 14px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick::before {
+    transition: none;
+  }
+}

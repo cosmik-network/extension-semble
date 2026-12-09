@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { searchCollections, type CollectionAccessType } from "../library";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -19,6 +19,6 @@ export function useCollectionSearch(input: {
     queryKey: queryKeys.collections.search(searchText, input.accessType),
     queryFn: () =>
       searchCollections({ searchText, accessType: input.accessType }),
-    enabled: !!getApiKey() && input.enabled !== false,
+    enabled: hasApiKey() && input.enabled !== false,
   });
 }

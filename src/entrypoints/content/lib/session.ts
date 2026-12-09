@@ -14,7 +14,9 @@ import {
   type SavePageMessage,
   type UpdateAnnotationNoteMessage,
 } from "../../../lib/annotationFlow";
-import type { QuoteSelector } from "./selection";
+import { queryKeys } from "../../../lib/queries/queryKeys";
+import { queryClient } from "../../../lib/queryClient";
+import type { QuoteSelector } from "./textIndex";
 
 /**
  * The passage the in-page annotation UI is showing, shared by the page
@@ -60,6 +62,11 @@ function updateIfStill(
   if (session?.passage.id === id) set(update(session));
 }
 
+/** Redraws the page's strokes (and refreshes open cards) after a change. */
+function refreshAnnotations(): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.annotations.all });
+}
+
 async function send<T>(message: unknown): Promise<T | undefined> {
   try {
     return (await browser.runtime.sendMessage(message)) as T | undefined;
@@ -101,13 +108,14 @@ export function annotate(): void {
   };
   // A failure stays on the bar until it dismisses, so it's never mistaken
   // for a save; API errors also notify with the reason.
-  void send<AddAnnotationResponse>(message).then((response) =>
+  void send<AddAnnotationResponse>(message).then((response) => {
+    if (response?.ok) refreshAnnotations();
     updateIfStill(id, (current) =>
       response?.ok
         ? { ...current, savedCardId: response.cardId, savedCid: response.cid }
         : { ...current, hasFailed: true },
-    ),
-  );
+    );
+  });
 }
 
 export function undo(): void {
@@ -118,11 +126,12 @@ export function undo(): void {
     cardId: session.savedCardId,
   };
   set({ ...session, isUndoing: true });
-  void send<AnnotationActionResponse>(message).then((response) =>
+  void send<AnnotationActionResponse>(message).then((response) => {
+    if (response?.ok) refreshAnnotations();
     updateIfStill(id, (current) =>
       response?.ok ? null : { ...current, isUndoing: false },
-    ),
-  );
+    );
+  });
 }
 
 /** Saves the note on the just-saved card; resolves whether it landed. */
@@ -134,6 +143,7 @@ export async function saveNote(note: string): Promise<boolean> {
     note,
   };
   const response = await send<AnnotationActionResponse>(message);
+  if (response?.ok) refreshAnnotations();
   return !!response?.ok;
 }
 

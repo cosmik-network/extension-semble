@@ -1,5 +1,6 @@
 import { createSembleClient, type SembleClient } from "@semble.so/api";
 import { storage } from "wxt/utils/storage";
+import { browser } from "wxt/browser";
 
 /**
  * The Semble API key, persisted in extension storage. Users set it at runtime
@@ -57,9 +58,15 @@ let initPromise: Promise<void> | undefined;
  */
 export function initApiKey(): Promise<void> {
   return (initPromise ??= (async () => {
+    if (isViaBackground) return initSessionViaBackground();
     setCachedKey((await apiKeyItem.getValue()) ?? undefined);
     apiKeyItem.watch((value) => setCachedKey(value ?? undefined));
   })());
+}
+
+/** Whether a key is set: in a content script, whether the background has one. */
+export function hasApiKey(): boolean {
+  return isViaBackground ? isSignedInViaBackground : !!getApiKey();
 }
 
 /** Subscribes to API key changes. Returns an unsubscribe function. */
@@ -106,6 +113,7 @@ export function xrpcUrl(nsid: string): string {
  * is configured.
  */
 export function getClient(): SembleClient {
+  if (isViaBackground) return backgroundClient;
   const apiKey = getApiKey();
   if (!apiKey) throw new NoApiKeyError();
   return (client ??= createSembleClient({
@@ -149,7 +157,8 @@ export async function unwrap<T>(
  * become {@link SembleApiError} (and network failures stay TypeErrors), so
  * the shared error handling (scope-missing notice, describeError) applies.
  */
-async function xrpcFetch(nsid: string, init: RequestInit): Promise<unknown> {
+async function xrpcFetch(nsid: string, init: XrpcInit): Promise<unknown> {
+  if (isViaBackground) return callBackground({ kind: "xrpc", nsid, init });
   const apiKey = getApiKey();
   if (!apiKey) throw new NoApiKeyError();
   const res = await fetch(xrpcUrl(nsid), {
@@ -198,4 +207,179 @@ export async function xrpcPost<T>(nsid: string, body?: unknown): Promise<T> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body ?? {}),
   }) as Promise<T>;
+}
+
+// -- Calls made on a content script's behalf --------------------------------
+
+/** What {@link xrpcFetch} sends: plain data, so it can cross a message. */
+interface XrpcInit {
+  method: "GET" | "POST";
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+/**
+ * Runtime message carrying an API call from a content script to the
+ * background, which holds the client and makes the call.
+ */
+export const SEMBLE_RPC_MESSAGE = "semble:rpc";
+
+type RpcCall =
+  | { kind: "xrpc"; nsid: string; init: XrpcInit }
+  /** A client method, by its group and name (e.g. cards.removeFromLibrary). */
+  | { kind: "client"; group: string; method: string; args: unknown[] };
+
+export interface SembleRpcMessage {
+  type: typeof SEMBLE_RPC_MESSAGE;
+  call: RpcCall;
+}
+
+/** Errors cross the message as data and are rebuilt on the other side. */
+type RpcError =
+  | { name: "SembleApiError"; status: number; body: unknown }
+  | { name: "NoApiKeyError" }
+  /** A failed fetch, which reads as offline */
+  | { name: "TypeError"; message: string }
+  | { name: "Error"; message: string };
+
+export type SembleRpcResponse =
+  | { ok: true; value: unknown }
+  | { ok: false; error: RpcError };
+
+let isViaBackground = false;
+let isSignedInViaBackground = false;
+
+/**
+ * Sends every API call through the background from now on, for a content
+ * script: its own requests would carry the page's origin. The lib functions
+ * and query hooks work unchanged on top. Call before {@link initApiKey}: the
+ * key then stays in the background, and this context only learns whether
+ * there is one, so it never sits in the page's process.
+ */
+export function routeThroughBackground(): void {
+  isViaBackground = true;
+}
+
+/** Asks the background whether there's a key: `{ signedIn }` comes back. */
+export const SEMBLE_SESSION_MESSAGE = "semble:session";
+/**
+ * Sent to tabs whenever the key changes, signing in, out, or into another
+ * account, so content scripts drop what they fetched for the old one.
+ */
+export const SEMBLE_SESSION_CHANGED_MESSAGE = "semble:session-changed";
+
+export interface SembleSessionChange {
+  type: typeof SEMBLE_SESSION_CHANGED_MESSAGE;
+  signedIn: boolean;
+}
+
+async function initSessionViaBackground(): Promise<void> {
+  browser.runtime.onMessage.addListener((message) => {
+    if (message?.type !== SEMBLE_SESSION_CHANGED_MESSAGE) return;
+    isSignedInViaBackground = (message as SembleSessionChange).signedIn;
+    // Every change, not only signed-in flips: another account is a change
+    for (const listener of listeners) listener();
+  });
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: SEMBLE_SESSION_MESSAGE,
+    })) as { signedIn?: boolean } | undefined;
+    isSignedInViaBackground = !!response?.signedIn;
+  } catch {
+    // The extension reloaded under the page: nothing can be fetched anyway
+    isSignedInViaBackground = false;
+  }
+}
+
+async function callBackground(call: RpcCall): Promise<unknown> {
+  const message: SembleRpcMessage = { type: SEMBLE_RPC_MESSAGE, call };
+  let response: SembleRpcResponse | undefined;
+  try {
+    response = await browser.runtime.sendMessage(message);
+  } catch {
+    // The extension reloaded under the page; reads as a dropped connection
+    throw new TypeError("Failed to fetch: the extension is unreachable");
+  }
+  if (!response) throw new TypeError("Failed to fetch: no response");
+  if (response.ok) return response.value;
+  const error = response.error;
+  if (error.name === "SembleApiError") {
+    throw new SembleApiError(error.status, error.body);
+  }
+  if (error.name === "NoApiKeyError") throw new NoApiKeyError();
+  // Only a failed fetch comes back as one, which describeError reads as
+  // offline; anything else is a plain error, so a bug doesn't pose as one
+  if (error.name === "TypeError") throw new TypeError(error.message);
+  throw new Error(error.message);
+}
+
+/** A client whose methods each make their call in the background. */
+const backgroundClient = new Proxy({} as SembleClient, {
+  get: (_target, group) =>
+    new Proxy(
+      {},
+      {
+        get: (_inner, method) =>
+          (...args: unknown[]) =>
+            callBackground({
+              kind: "client",
+              group: String(group),
+              method: String(method),
+              args,
+            }),
+      },
+    ),
+});
+
+/** Makes a content script's call in the background; errors become data. */
+export async function handleSembleRpc(
+  message: SembleRpcMessage,
+): Promise<SembleRpcResponse> {
+  const call = message.call;
+  try {
+    if (call.kind === "xrpc") {
+      return { ok: true, value: await xrpcFetch(call.nsid, call.init) };
+    }
+    const group = (getClient() as unknown as Record<string, unknown>)[
+      call.group
+    ];
+    const method =
+      group && Object.hasOwn(group, call.method)
+        ? (group as Record<string, unknown>)[call.method]
+        : undefined;
+    if (typeof method !== "function") {
+      return {
+        ok: false,
+        error: {
+          name: "Error",
+          message: `No client method ${call.group}.${call.method}`,
+        },
+      };
+    }
+    // Client methods resolve { status, body } for any status, as data. Only
+    // those two cross back: the result's Headers can't be cloned, and Firefox
+    // clones messages, so the reply would never arrive
+    const result = (await method.apply(group, call.args)) as {
+      status: number;
+      body: unknown;
+    };
+    return { ok: true, value: { status: result.status, body: result.body } };
+  } catch (error) {
+    if (error instanceof SembleApiError) {
+      return {
+        ok: false,
+        error: { name: "SembleApiError", status: error.status, body: error.body },
+      };
+    }
+    if (error instanceof NoApiKeyError) {
+      return { ok: false, error: { name: "NoApiKeyError" } };
+    }
+    return {
+      ok: false,
+      error: {
+        name: error instanceof TypeError ? "TypeError" : "Error",
+        message: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
 }

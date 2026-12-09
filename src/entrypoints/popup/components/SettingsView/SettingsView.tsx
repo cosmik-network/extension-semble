@@ -18,11 +18,12 @@ import {
   FiLayout,
   FiSlash,
 } from "react-icons/fi";
+import { blockedSitesStore } from "../../../../lib/annotationSettings";
 import {
-  blockedSitesStore,
-  selectionToolbarStore,
-} from "../../../../lib/annotationSettings";
-import { useOpenMode, useStoredValue } from "../../../../lib/hooks";
+  useAnnotationAccess,
+  useOpenMode,
+  useStoredValue,
+} from "../../../../lib/hooks";
 import { useMyProfile } from "../../../../lib/queries";
 import { canUseSidePanel } from "../../../../lib/sidepanel";
 import { AccountSettings } from "../AccountSettings";
@@ -37,7 +38,7 @@ export type SettingsSection = "account" | "general" | "annotations" | "sites";
 const TITLES: Record<SettingsSection, string> = {
   account: "Account",
   general: "Display",
-  annotations: "Annotate button",
+  annotations: "Annotations",
   sites: "Blocked sites",
 };
 
@@ -88,7 +89,7 @@ function RowIcon(props: { icon: IconType }) {
 function SettingsIndex(props: { onSelect: (section: SettingsSection) => void }) {
   const profile = useMyProfile().data;
   const [openMode] = useOpenMode();
-  const [showToolbar] = useStoredValue(selectionToolbarStore, true);
+  const hasAnnotationAccess = useAnnotationAccess();
   const [sites] = useStoredValue(blockedSitesStore, NO_SITES);
 
   const rows: {
@@ -103,7 +104,11 @@ function SettingsIndex(props: { onSelect: (section: SettingsSection) => void }) 
           },
         ]
       : []),
-    { section: "annotations", value: showToolbar ? "On" : "Off" },
+    {
+      section: "annotations",
+      // The page's master switch: the site access they run on
+      value: hasAnnotationAccess === false ? "Off" : "On",
+    },
     {
       section: "sites",
       value:

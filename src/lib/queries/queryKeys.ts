@@ -75,6 +75,9 @@ export const queryKeys = {
             sort.authorIds ?? null,
           ] as const)
         : (["annotations", "forUrl", url] as const),
+    /** Every passage on a URL (or just one author's), unpaged. */
+    allForUrl: (url: string, authorId?: string) =>
+      ["annotations", "forUrl", url, "all", authorId ?? null] as const,
     libraryStatus: (url: string, exact: string) =>
       ["annotations", "libraryStatus", url, exact] as const,
     // Lookups are keyed by whichever identity resolved them (cid, or the

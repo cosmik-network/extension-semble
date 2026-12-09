@@ -299,6 +299,33 @@ export async function listAnnotationsForUrl(
   };
 }
 
+/** Page size for {@link listAllAnnotationsForUrl}; the endpoint's maximum. */
+const ALL_ANNOTATIONS_PAGE_SIZE = 100;
+
+/**
+ * Every annotated passage on a URL, across all pages (oldest first, so a
+ * page that grows mid-walk only adds to the end). Pass `authorIds` to keep
+ * only those authors' passages.
+ */
+export async function listAllAnnotationsForUrl(
+  url: string,
+  authorIds?: string[],
+): Promise<AnnotationPassage[]> {
+  const passages: AnnotationPassage[] = [];
+  for (let page = 1; ; page++) {
+    const result = await listAnnotationsForUrl(
+      url,
+      page,
+      ALL_ANNOTATIONS_PAGE_SIZE,
+      "createdAt",
+      "asc",
+      authorIds,
+    );
+    passages.push(...result.annotations);
+    if (!result.hasMore) return passages;
+  }
+}
+
 export interface AnnotationLookup {
   annotation?: AnnotationCard;
   cid: string;
@@ -382,6 +409,8 @@ export async function listNotesForAnnotation(
 
 export interface AnnotationSaver {
   user: AnnotationUser;
+  /** The user's card on the passage. */
+  cardId: string;
   note: string;
   /** When the user's card was created. */
   savedAt: string;
@@ -418,6 +447,7 @@ export async function listSaversForAnnotation(
   return {
     savers: body.libraries.map((item) => ({
       user: item.user,
+      cardId: item.card.id,
       note: item.card.note ?? "",
       savedAt: item.card.createdAt,
     })),

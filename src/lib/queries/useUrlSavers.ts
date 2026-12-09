@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { listSaversForUrl } from "../savers";
-import { getApiKey } from "../semble";
+import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
 export const SAVERS_PAGE_SIZE = 20;
@@ -18,6 +18,6 @@ export function useUrlSavers(url: string, options?: { enabled?: boolean }) {
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: !!url && !!getApiKey() && (options?.enabled ?? true),
+    enabled: !!url && hasApiKey() && (options?.enabled ?? true),
   });
 }
