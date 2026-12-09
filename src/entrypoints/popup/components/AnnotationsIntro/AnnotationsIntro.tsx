@@ -1,6 +1,15 @@
-import { Box, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
+import {
+  Box,
+  Button,
+  Card,
+  Flex,
+  Group,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { useState } from "react";
-import { IoMdCheckmark } from "react-icons/io";
+import { LuBan, LuEye, LuHighlighter } from "react-icons/lu";
 import {
   annotationPromptDismissedStore,
   requestAnnotationAccess,
@@ -8,9 +17,9 @@ import {
 import classes from "./AnnotationsIntro.module.css";
 
 const BENEFITS = [
-  "Selecting text shows the Semble toolbar",
-  "Annotations appear on the pages they're from",
-  "Semble only gets the text you annotate",
+  { icon: LuHighlighter, text: "Selecting text shows the Semble toolbar" },
+  { icon: LuEye, text: "Choose whether to see yours, others’, or both" },
+  { icon: LuBan, text: "Block any site you don’t want it on" },
 ];
 
 /**
@@ -31,72 +40,70 @@ export function AnnotationsIntro() {
   }
 
   return (
-    <Stack gap={4} style={{ flex: 1, minHeight: 0 }}>
-      {/* Scrolls on a short screen, so the footer below never gets clipped */}
-      <Box style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <Card withBorder radius="lg" p="sm">
+    // Scrolls on a short screen, so the buttons never get clipped
+    <Box style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+      <Stack gap="xs">
+        <Title order={2} fz="lg">
+          Annotate as you read
+        </Title>
+        <Text fz="sm">
+          Save what you read with one click. Your{" "}
+          <span className={classes.mark}>annotations</span> show up when
+          you come back, along with ones from other readers.
+        </Text>
+
+        <Card radius="md" p="xs" bg="var(--mantine-color-default-hover)">
           <Stack gap="xs">
-            <Text fz="xs" c="dimmed">
-              Annotations
+            <Text fz="xs" fw={600} c="bright">
+              How it works
             </Text>
-
-            <Title order={2} fz="lg">
-              Annotate what matters on any page
-            </Title>
-            <Text fz="sm">
-              Select text and save it with one click. You'll see your{" "}
-              <span className={classes.mark}>annotations</span> when you come
-              back, along with passages other readers marked.
-            </Text>
-
-            <Card radius="md" p="xs" bg="var(--mantine-color-default-hover)">
-              <Stack gap="xs">
-                <Text fz="xs" fw={600} c="bright">
-                  With this on
-                </Text>
-                {BENEFITS.map((benefit) => (
-                  <Group key={benefit} gap="xs" wrap="nowrap" align="flex-start">
-                    <Text c="green" lh={1} mt={2}>
-                      <IoMdCheckmark size={14} />
-                    </Text>
-                    <Text fz="sm">{benefit}</Text>
-                  </Group>
-                ))}
-              </Stack>
-            </Card>
-
-            <Text fz="xs" c="dimmed">
-              Your browser will ask to let Semble “read and change data on all
-              websites”. You can limit sites later in Settings.
-            </Text>
-            {wasDeclined && (
-              <Text fz="xs" c="red">
-                Annotations stay off until the browser's prompt is allowed.
-              </Text>
-            )}
-
-            <Stack gap={6}>
-              <Button radius="xl" onClick={turnOn}>
-                Turn on annotations
-              </Button>
-              <Button
-                radius="xl"
-                variant="subtle"
-                color="gray"
-                onClick={() =>
-                  void annotationPromptDismissedStore().setValue(true)
-                }
+            {BENEFITS.map((benefit) => (
+              <Group
+                key={benefit.text}
+                gap="xs"
+                wrap="nowrap"
+                align="flex-start"
               >
-                Not now
-              </Button>
-            </Stack>
+                {/* One text line tall, so the icon centers on the first line */}
+                <Flex
+                  h="calc(var(--mantine-font-size-sm) * var(--mantine-line-height-md))"
+                  align="center"
+                  c="dimmed"
+                >
+                  <benefit.icon size={14} />
+                </Flex>
+                <Text fz="sm">{benefit.text}</Text>
+              </Group>
+            ))}
           </Stack>
         </Card>
-      </Box>
 
-      <Text fz="xs" c="dimmed" ta="center" pb="xs">
-        Everything else keeps working if you skip this.
-      </Text>
-    </Stack>
+        <Text fz="xs" c="dimmed">
+          Your browser will ask for access to all websites. Semble only
+          uses it to find and save annotations.
+        </Text>
+        {wasDeclined && (
+          <Text fz="xs" c="red">
+            Annotations stay off until the browser’s prompt is allowed.
+          </Text>
+        )}
+
+        <Stack gap={6} mt="md">
+          <Button radius="xl" onClick={turnOn}>
+            Turn on annotations
+          </Button>
+          <Button
+            radius="xl"
+            variant="subtle"
+            color="gray"
+            onClick={() =>
+              void annotationPromptDismissedStore().setValue(true)
+            }
+          >
+            Not now
+          </Button>
+        </Stack>
+      </Stack>
+    </Box>
   );
 }
