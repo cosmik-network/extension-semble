@@ -8,6 +8,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { BsThreeDots, BsTrash2Fill } from "react-icons/bs";
+import { FaBluesky } from "react-icons/fa6";
 import { FiPlus } from "react-icons/fi";
 import { IoMdCheckmark } from "react-icons/io";
 import { LuExternalLink } from "react-icons/lu";
@@ -19,6 +20,7 @@ import { useRemoveFromLibrary } from "../../../../lib/mutations";
 import { useAnnotationLibraryStatus } from "../../../../lib/queries";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { passageQuote } from "../../lib/annotationGroups";
+import { blueskyShareHref } from "../../lib/blueskyShareHref";
 
 interface Props {
   passage: AnnotationPassage;
@@ -32,10 +34,8 @@ interface Props {
  * actions: saving someone else's passage is how you add it as your own.
  */
 export function PassageActions(props: Props) {
-  const status = useAnnotationLibraryStatus(
-    props.passage.url,
-    passageQuote(props.passage),
-  );
+  const quote = passageQuote(props.passage);
+  const status = useAnnotationLibraryStatus(props.passage.url, quote);
   const myCard = status.data?.card;
   const isInLibrary = !!myCard;
   const removeAnnotation = useRemoveFromLibrary();
@@ -112,6 +112,15 @@ export function PassageActions(props: Props) {
               leftSection={<LuExternalLink />}
             >
               Open in Semble
+            </Menu.Item>
+            <Menu.Item
+              component="a"
+              href={blueskyShareHref(quote, props.passage.cid)}
+              target="_blank"
+              rel="noopener noreferrer"
+              leftSection={<FaBluesky />}
+            >
+              Share via Bluesky
             </Menu.Item>
             {isInLibrary && (
               <>
