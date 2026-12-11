@@ -47,7 +47,7 @@ export function BlockedSites() {
       <form onSubmit={handleSubmit}>
         <Group gap="xs" align="flex-start" wrap="nowrap">
           <TextInput
-            aria-label="Site to block"
+            aria-label="Site to turn Semble off on"
             placeholder="example.com"
             radius="xl"
             value={value}

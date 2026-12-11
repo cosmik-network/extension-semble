@@ -19,7 +19,7 @@ import classes from "./AnnotationsIntro.module.css";
 const BENEFITS = [
   { icon: LuHighlighter, text: "Selecting text shows the Semble toolbar" },
   { icon: LuEye, text: "Choose whether to see yours, others’, or both" },
-  { icon: LuBan, text: "Block any site you don’t want it on" },
+  { icon: LuBan, text: "Turn it off on any site you don’t want it on" },
 ];
 
 /**

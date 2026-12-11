@@ -64,7 +64,7 @@ export function AnnotationSettings() {
             description={
               isOff
                 ? "Turning them on asks your browser to let Semble read and change data on all websites. Everything else works without."
-                : "Semble can annotate any site, except ones in Blocked sites. Turning this off gives the access back."
+                : "Semble can annotate any site, except sites you’ve turned it off on. Turning this off gives the access back."
             }
             // Off until the browser answers, rather than flickering on
             checked={hasAccess === true}

@@ -189,7 +189,7 @@ const MENU_ITEMS = [
   },
   {
     id: BLOCK_SITE_MENU_ID,
-    title: "Block this site",
+    title: "Turn off Semble on this site",
     contexts: ["page"],
   },
 ] as const;
@@ -430,10 +430,10 @@ async function updateBlockSiteMenu(): Promise<void> {
       visible: toggle != null,
       title:
         toggle == null
-          ? "Block this site"
+          ? "Turn off Semble on this site"
           : "block" in toggle
-            ? `Block Semble on ${toggle.block}`
-            : `Unblock Semble on ${toggle.unblock.join(", ")}`,
+            ? `Turn off Semble on ${toggle.block}`
+            : `Turn Semble back on for ${toggle.unblock.join(", ")}`,
     });
   } catch {
     // Menu not created yet; createMenus updates it once it is
@@ -613,7 +613,7 @@ async function annotateSelectionFromMenu(
   const notifyBlocked = () =>
     notify(
       "Semble is off on this site",
-      "Remove it from your blocked sites in Settings to annotate here.",
+      "Turn it back on from the right-click menu or Settings to annotate here.",
     );
   if (isBlockedSite(url, await blockedSitesStore().getValue())) {
     notifyBlocked();
