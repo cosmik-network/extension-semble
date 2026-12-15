@@ -1,4 +1,11 @@
 import { Popover } from "@mantine/core";
+import { browser } from "wxt/browser";
+import {
+  OPEN_PASSAGE_MESSAGE,
+  SHOW_PASSAGE_MESSAGE,
+  type OpenPassageMessage,
+  type ShowPassageMessage,
+} from "../../../../lib/annotationFlow";
 import {
   useEffect,
   useEffectEvent,
@@ -243,7 +250,14 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     if (!hit) return;
     cancelOpen();
     cancelClose();
-    setCard({ ...hit, isEngaged: true });
+    setCard(null);
+    // The side panel shows the passage's notes, saves and connections
+    const cid = strokes.find((stroke) => stroke.group.id === hit.id)?.group
+      .passages[0]?.passage.cid;
+    if (cid) {
+      const message: OpenPassageMessage = { type: OPEN_PASSAGE_MESSAGE, cid };
+      void browser.runtime.sendMessage(message).catch(() => {});
+    }
   });
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -302,7 +316,7 @@ export function PageAnnotations(props: { host: HTMLElement }) {
   const flashTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(flashTimer.current), []);
 
-  const jumpTo = (id: string) => {
+  const jumpTo = (id: string, openCard = true) => {
     const stroke = strokes.find((s) => s.group.id === id);
     const start = stroke?.range.startContainer;
     const element =
@@ -320,11 +334,28 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     });
     cancelOpen();
     cancelClose();
-    setCard({ id, line: 0, isEngaged: true });
+    if (openCard) setCard({ id, line: 0, isEngaged: true });
     setFlashId(id);
     clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
   };
+
+  // The side panel's card was clicked: scroll to the passage and flash it,
+  // without opening the card over the text the reader came to see
+  const onShowPassage = useEffectEvent((cid: string) => {
+    const stroke = strokes.find((s) =>
+      s.group.passages.some((item) => item.passage.cid === cid),
+    );
+    if (stroke) jumpTo(stroke.group.id, false);
+  });
+  useEffect(() => {
+    const listener = (message: unknown) => {
+      const { type, cid } = (message ?? {}) as Partial<ShowPassageMessage>;
+      if (type === SHOW_PASSAGE_MESSAGE && cid) onShowPassage(cid);
+    };
+    browser.runtime.onMessage.addListener(listener);
+    return () => browser.runtime.onMessage.removeListener(listener);
+  }, []);
 
   if (!hasStrokes) return null;
 
@@ -385,7 +416,11 @@ export function PageAnnotations(props: { host: HTMLElement }) {
         >
           <Popover.Target>
             <span
-              style={{ position: "absolute", pointerEvents: "none", ...cardRect }}
+              style={{
+                position: "absolute",
+                pointerEvents: "none",
+                ...cardRect,
+              }}
             />
           </Popover.Target>
           <Popover.Dropdown

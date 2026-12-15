@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Card, Scroller, Stack, Tabs } from "@mantine/core";
+import type { PassageFocus } from "../../../../lib/passageFocus";
 import { useLocalStorage } from "@mantine/hooks";
 import type { CollectionSummary, UrlState } from "../../../../lib/library";
 import { UrlCard } from "../UrlCard";
@@ -11,6 +13,8 @@ interface MainTabsProps {
   url: string;
   urlState: UrlState;
   collections: CollectionSummary[];
+  /** A passage a page click asked to see: opens the Annotations tab on it */
+  passageFocus?: PassageFocus | null;
 }
 
 const PANEL_STYLE = { flex: 1, minHeight: 0 } as const;
@@ -29,6 +33,12 @@ export function MainTabs(props: MainTabsProps) {
     defaultValue: "save",
     getInitialValueInEffect: false,
   });
+
+  const focusedAt = props.passageFocus?.at;
+  useEffect(() => {
+    if (focusedAt !== undefined) setActiveTab("annotations");
+    // setActiveTab is stable enough; the focus time is the trigger
+  }, [focusedAt]);
 
   return (
     <Stack gap="sm" style={PANEL_STYLE}>
@@ -100,7 +110,12 @@ export function MainTabs(props: MainTabsProps) {
         </Tabs.Panel>
 
         <Tabs.Panel value="annotations" pt="sm" keepMounted style={PANEL_STYLE}>
-          <AnnotationsTab url={props.url} active={activeTab === "annotations"} />
+          <AnnotationsTab
+            url={props.url}
+            active={activeTab === "annotations"}
+            focusCid={props.passageFocus?.cid}
+            focusAt={focusedAt}
+          />
         </Tabs.Panel>
       </Tabs>
     </Stack>
