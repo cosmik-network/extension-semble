@@ -19,10 +19,18 @@ export default defineConfig({
     baseIconPath: "assets/icon.svg",
   },
   hooks: {
-    // The annotation content script is registered at runtime, once its site
-    // access is granted; WXT would list its matches as required (asked for
-    // at install), so they move to the optional permissions
-    "build:manifestGenerated": (_wxt, manifest) => {
+    "build:manifestGenerated": (wxt, manifest) => {
+      // Firefox doesn't fall back to the extension icons for the sidebar
+      if (
+        wxt.config.browser === "firefox" &&
+        manifest.sidebar_action &&
+        manifest.icons
+      ) {
+        manifest.sidebar_action.default_icon = manifest.icons;
+      }
+      // The annotation content script is registered at runtime, once its site
+      // access is granted; WXT would list its matches as required (asked for
+      // at install), so they move to the optional permissions
       const isAnnotationOrigin = (permission: unknown) =>
         typeof permission === "string" &&
         ANNOTATION_ORIGINS.includes(permission);
