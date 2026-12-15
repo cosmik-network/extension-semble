@@ -19,7 +19,11 @@ import classes from "./AnnotationCard.module.css";
  * them. A click on the card shows the passage in the article; an icon opens it on Semble. The web card's source row is
  * left out too — every passage here is on this page.
  */
-export function AnnotationCard(props: { annotation: Passage }) {
+export function AnnotationCard(props: {
+  annotation: Passage;
+  /** Lit briefly, when a page click brought the reader here */
+  flash?: boolean;
+}) {
   // A click on the card itself (not a link, button or selected text) takes the
   // article to this passage
   const showInArticle = (event: MouseEvent<HTMLElement>) => {
@@ -50,6 +54,8 @@ export function AnnotationCard(props: { annotation: Passage }) {
       p="sm"
       className={classes.root}
       onClick={showInArticle}
+      data-passage-cid={props.annotation.cid}
+      data-flash={props.flash || undefined}
     >
       <Stack gap="xs">
         <Group align="flex-start" wrap="nowrap" gap="xs">

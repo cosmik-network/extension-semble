@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -32,7 +32,9 @@ import {
   dismissSaveAllJob,
   requestSaveAllRetry,
 } from "../../lib/saveAllTabs";
+import type { PassageFocus } from "../../lib/passageFocus";
 import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
+import { usePassageFocus } from "./hooks/usePassageFocus";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
 import { ApiKeyForm } from "./components/ApiKeyForm";
 import { AnnotationsIntro } from "./components/AnnotationsIntro";
@@ -63,6 +65,12 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
   };
 
   const tabUrl = useActiveTabUrl(surface);
+  // A clicked highlight brings the side panel back to the page's main view
+  const passageFocus = usePassageFocus(surface === "sidepanel");
+  const focusedAt = passageFocus?.at;
+  useEffect(() => {
+    if (focusedAt !== undefined) setView("main");
+  }, [focusedAt]);
   const profile = useMyProfile();
   const hasKey = !!useApiKey();
   const saveAllJob = useSaveAllJob();
@@ -210,6 +218,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
           url={url}
           urlState={urlState}
           collections={collections}
+          passageFocus={passageFocus}
           onOpenSettings={openSettings}
         />
       )}
@@ -222,6 +231,8 @@ interface MainContentProps {
   url: string;
   urlState: ReturnType<typeof useUrlState>;
   collections: ReturnType<typeof useMyCollections>;
+  /** The passage a page click asked to see */
+  passageFocus: PassageFocus | null;
   /** Opens the settings view, where a rejected key can be replaced. */
   onOpenSettings: () => void;
 }
@@ -281,6 +292,7 @@ function MainContent(props: MainContentProps) {
       url={props.url}
       urlState={urlState.data}
       collections={collections.data}
+      passageFocus={props.passageFocus}
     />
   );
 }

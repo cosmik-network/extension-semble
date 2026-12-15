@@ -103,3 +103,15 @@ export interface ShowPassageMessage {
   type: typeof SHOW_PASSAGE_MESSAGE;
   cid: string;
 }
+
+/**
+ * Sent by a page when a highlight is clicked. The background opens the side
+ * panel, which scrolls to that passage's card.
+ */
+export const OPEN_PASSAGE_MESSAGE = "semble:open-passage";
+
+/** Payload for {@link OPEN_PASSAGE_MESSAGE}. */
+export interface OpenPassageMessage {
+  type: typeof OPEN_PASSAGE_MESSAGE;
+  cid: string;
+}
