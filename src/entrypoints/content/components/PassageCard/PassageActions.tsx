@@ -92,7 +92,9 @@ export function PassageActions(props: Props) {
           </Tooltip>
         </Group>
 
-        <Menu shadow="sm" withinPortal={false} position="bottom-end">
+        {/* Portals (into the shadow root's target): in place, the card's
+            overflow and the merged feed's scroll box would clip it */}
+        <Menu shadow="sm" position="bottom-end">
           <Menu.Target>
             <ActionIcon
               variant="light"
