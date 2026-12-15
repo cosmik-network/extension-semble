@@ -1,4 +1,4 @@
-import { Box, CloseButton, Group, Stack, Text } from "@mantine/core";
+import { Box, CloseButton, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import type { AnnotationPassage } from "../../../../lib/annotations";
 import type { AnnotationGroup } from "../../lib/annotationGroups";
@@ -21,15 +21,15 @@ interface Props {
 type Action = { kind: "save" | "connect"; passage: AnnotationPassage };
 
 /**
- * A stroke's card: a header with a close button (a click outside closes it
- * too, but nothing says so) over one passage's annotation card, or every
- * passage of a merged stroke. Saving or connecting a passage takes the whole
- * card, as the web app's modal and drawer do; Cancel or done comes back.
+ * A stroke's card: a close button floating over the top-right corner (a click
+ * outside closes it too, but nothing says so) over one passage's annotation
+ * card, or every passage of a merged stroke. Saving or connecting a passage
+ * takes the whole card, as the web app's modal and drawer do; Cancel or done
+ * comes back.
  */
 export function PassageCard(props: Props) {
   const [action, setAction] = useState<Action | null>(null);
   const [only, ...rest] = props.group.passages;
-  const count = props.group.count;
   const back = () => setAction(null);
 
   const handlers = (passage: AnnotationPassage) => ({
@@ -54,14 +54,6 @@ export function PassageCard(props: Props) {
     );
     body = <ConnectPassageForm passage={action.passage} onClose={back} />;
   } else {
-    title = (
-      <Text size="xs" c="dimmed">
-        <Text span inherit fw={600} c="bright">
-          {count} {count === 1 ? "annotation" : "annotations"}
-        </Text>{" "}
-        on this passage
-      </Text>
-    );
     body =
       only && rest.length === 0 ? (
         <PassageDetails passage={only.passage} {...handlers(only.passage)} />
@@ -71,26 +63,31 @@ export function PassageCard(props: Props) {
   }
 
   return (
-    // Scrolls down only: wide rows (the collection scope pills) scroll
-    // themselves instead of widening the card
-    <Box
-      w={340}
-      mah={MAX_HEIGHT}
-      p="sm"
-      style={{ overflowY: "auto", overscrollBehavior: "contain" }}
-    >
-      <Stack gap={action ? "sm" : "xs"}>
-        <Group justify="space-between" wrap="nowrap" mt={-4} mr={-6}>
+    // The wrapper stays unscrolled so the close button floats over the card's
+    // corner even when the content scrolls. The inner box scrolls down only:
+    // wide rows (the collection scope pills) scroll themselves instead of
+    // widening the card
+    <Box w={340} pos="relative">
+      <CloseButton
+        size="sm"
+        radius="xl"
+        aria-label="Close"
+        onClick={props.onClose}
+        pos="absolute"
+        top={0}
+        right={0}
+        style={{ zIndex: 1 }}
+      />
+      <Box
+        mah={MAX_HEIGHT}
+        p="sm"
+        style={{ overflowY: "auto", overscrollBehavior: "contain" }}
+      >
+        <Stack gap={action ? "sm" : "xs"}>
           {title}
-          <CloseButton
-            size="sm"
-            radius="xl"
-            aria-label="Close"
-            onClick={props.onClose}
-          />
-        </Group>
-        {body}
-      </Stack>
+          {body}
+        </Stack>
+      </Box>
     </Box>
   );
 }
