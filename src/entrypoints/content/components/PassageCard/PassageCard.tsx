@@ -56,7 +56,11 @@ export function PassageCard(props: Props) {
   } else {
     body =
       only && rest.length === 0 ? (
-        <PassageDetails passage={only.passage} {...handlers(only.passage)} />
+        <PassageDetails
+          passage={only.passage}
+          showQuote={false}
+          {...handlers(only.passage)}
+        />
       ) : (
         <MergedPassageFeed group={props.group} handlers={handlers} />
       );
