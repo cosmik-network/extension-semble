@@ -1,4 +1,9 @@
 import { Popover } from "@mantine/core";
+import { browser } from "wxt/browser";
+import {
+  OPEN_PASSAGE_MESSAGE,
+  type OpenPassageMessage,
+} from "../../../../lib/annotationFlow";
 import {
   useEffect,
   useEffectEvent,
@@ -243,7 +248,14 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     if (!hit) return;
     cancelOpen();
     cancelClose();
-    setCard({ ...hit, isEngaged: true });
+    setCard(null);
+    // The side panel shows the passage's notes, saves and connections
+    const cid = strokes.find((stroke) => stroke.group.id === hit.id)?.group
+      .passages[0]?.passage.cid;
+    if (cid) {
+      const message: OpenPassageMessage = { type: OPEN_PASSAGE_MESSAGE, cid };
+      void browser.runtime.sendMessage(message).catch(() => {});
+    }
   });
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {

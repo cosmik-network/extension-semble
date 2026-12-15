@@ -12,7 +12,11 @@ import classes from "./AnnotationCard.module.css";
  * them. The card opens the passage on Semble. The web card's source row is
  * left out too — every passage here is on this page.
  */
-export function AnnotationCard(props: { annotation: Passage }) {
+export function AnnotationCard(props: {
+  annotation: Passage;
+  /** Lit briefly, when a page click brought the reader here */
+  flash?: boolean;
+}) {
   const quote =
     props.annotation.selectors.find(
       (selector) => selector.type === "TextQuoteSelector",
@@ -27,6 +31,8 @@ export function AnnotationCard(props: { annotation: Passage }) {
       radius="lg"
       p="sm"
       className={classes.root}
+      data-passage-cid={props.annotation.cid}
+      data-flash={props.flash || undefined}
     >
       <a
         href={sembleAnnotationUrl(props.annotation.cid)}

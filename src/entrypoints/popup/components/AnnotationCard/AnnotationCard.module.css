@@ -25,3 +25,9 @@
   position: relative;
   z-index: 2;
 }
+
+/* Lit when a click on the page's highlight brings the reader to this card */
+.root[data-flash] {
+  background-color: var(--mantine-color-yellow-light);
+  border-color: var(--mantine-color-yellow-filled);
+}

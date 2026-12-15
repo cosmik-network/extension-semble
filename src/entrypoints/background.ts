@@ -15,11 +15,13 @@ import {
   ADD_ANNOTATION_MESSAGE,
   ANNOTATE_SELECTION_MESSAGE,
   ANNOTATIONS_CHANGED_MESSAGE,
+  OPEN_PASSAGE_MESSAGE,
   PAGE_SAVED_STATUS_MESSAGE,
   REMOVE_ANNOTATION_MESSAGE,
   SAVE_PAGE_MESSAGE,
   UPDATE_ANNOTATION_NOTE_MESSAGE,
   type AddAnnotationMessage,
+  type OpenPassageMessage,
   type AddAnnotationResponse,
   type AnnotateSelectionMessage,
   type AnnotateSelectionResponse,
@@ -57,6 +59,8 @@ import {
 import { isSembleWebUrl } from "../lib/sembleWeb";
 import { BADGE_REFRESH_MESSAGE } from "../lib/badge";
 import { openModeStore, type OpenMode } from "../lib/openMode";
+import { passageFocusStore } from "../lib/passageFocus";
+import { sembleAnnotationUrl } from "../lib/sembleWeb";
 import {
   canUseSidePanel,
   hasAutoOpenOnClick,
@@ -219,6 +223,28 @@ async function applyOpenMode(mode: OpenMode): Promise<void> {
   } else {
     await action.setPopup({ popup: defaultPopup });
     await setOpenPanelOnActionClick(false);
+  }
+}
+
+// --- Open a clicked highlight in the side panel -----------------------------
+
+/**
+ * Opens the side panel for a clicked highlight and tells it which passage.
+ * The open call goes first and isn't preceded by an await: the browser only
+ * allows it while the click's user gesture is live. Without a side panel, or
+ * if it won't open, the passage opens on Semble in a new tab.
+ */
+async function handleOpenPassage(
+  message: OpenPassageMessage,
+  sender: { tab?: { windowId?: number } },
+): Promise<void> {
+  try {
+    if (!canUseSidePanel()) throw new Error("No side panel");
+    const opened = openSidePanel(sender.tab?.windowId);
+    await passageFocusStore().setValue({ cid: message.cid, at: Date.now() });
+    await opened;
+  } catch {
+    await browser.tabs.create({ url: sembleAnnotationUrl(message.cid) });
   }
 }
 
@@ -821,6 +847,8 @@ export default defineBackground(() => {
       );
     } else if (message?.type === PAGE_SAVED_STATUS_MESSAGE) {
       return handlePageSavedStatus(message as PageSavedStatusMessage, sender);
+    } else if (message?.type === OPEN_PASSAGE_MESSAGE) {
+      void handleOpenPassage(message as OpenPassageMessage, sender);
     } else if (message?.type === SAVE_PAGE_MESSAGE) {
       return handleSavePage(message as SavePageMessage, sender);
     } else if (message?.type === CONFIRM_SAVE_ALL_MESSAGE) {
