@@ -17,7 +17,12 @@ import {
  * behind their own Suspense boundary, in parallel, so neither holds up the rest
  * of the popup — and a failure in either only degrades its own section.
  */
-export function UrlCard(props: { url: string; inLibrary?: boolean }) {
+export function UrlCard(props: {
+  url: string;
+  inLibrary?: boolean;
+  /** Opens the Annotations tab. */
+  onAnnotationsClick: () => void;
+}) {
   const domain = domainFromUrl(props.url);
   const [saversOpened, setSaversOpened] = useState(false);
   const [collectionsOpened, setCollectionsOpened] = useState(false);
@@ -81,6 +86,7 @@ export function UrlCard(props: { url: string; inLibrary?: boolean }) {
                 url={props.url}
                 onSavesClick={() => setSaversOpened(true)}
                 onCollectionsClick={() => setCollectionsOpened(true)}
+                onAnnotationsClick={props.onAnnotationsClick}
               />
             </Suspense>
           </ErrorBoundary>

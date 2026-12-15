@@ -47,6 +47,11 @@ export interface UrlStats {
   collections: number;
   /** How many note cards are attached to this URL. */
   notes: number;
+  /**
+   * Unique annotations (url + normalized exact text) on this URL — many users
+   * saving the same passage count once.
+   */
+  annotations: number;
   /** Total connections (incoming + outgoing) for this URL. */
   connections: number;
 }
@@ -252,11 +257,16 @@ export async function getUrlStats(url: string): Promise<UrlStats | null> {
     getClient().cards.urlMetadata({ query: { url, includeStats: true } }),
   );
   if (!body.stats) return null;
+  // The API sends annotationCount, but @semble.so/api's contract doesn't type
+  // it yet (ts-rest doesn't parse responses, so it's on the wire). Read it
+  // through this cast and drop the cast once the client ships the field.
+  const stats = body.stats as typeof body.stats & { annotationCount?: number };
   return {
-    saves: body.stats.libraryCount,
-    collections: body.stats.collectionCount,
-    notes: body.stats.noteCount,
-    connections: body.stats.connections.all.total,
+    saves: stats.libraryCount,
+    collections: stats.collectionCount,
+    notes: stats.noteCount,
+    annotations: stats.annotationCount ?? 0,
+    connections: stats.connections.all.total,
   };
 }
 

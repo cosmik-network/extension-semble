@@ -47,6 +47,7 @@ export function UrlCardStats(props: {
   url: string;
   onSavesClick: () => void;
   onCollectionsClick: () => void;
+  onAnnotationsClick: () => void;
 }) {
   const stats = useUrlStats(props.url).data;
   if (!stats) return null;
@@ -55,6 +56,7 @@ export function UrlCardStats(props: {
       stats={stats}
       onSavesClick={props.onSavesClick}
       onCollectionsClick={props.onCollectionsClick}
+      onAnnotationsClick={props.onAnnotationsClick}
     />
   );
 }

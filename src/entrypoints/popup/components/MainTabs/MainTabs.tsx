@@ -36,7 +36,11 @@ export function MainTabs(props: MainTabsProps) {
       <Card p={0} bg="transparent">
         {/* Metadata and stats suspend inside the card, so the tabs below
             never wait on them. */}
-        <UrlCard url={props.url} inLibrary={!!props.urlState.cardId} />
+        <UrlCard
+          url={props.url}
+          inLibrary={!!props.urlState.cardId}
+          onAnnotationsClick={() => setActiveTab("annotations")}
+        />
       </Card>
 
       <Tabs

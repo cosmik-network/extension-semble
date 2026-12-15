@@ -12,6 +12,11 @@ const STATS: { key: keyof UrlStats; noun: string; ariaLabel: string }[] = [
     noun: "collection",
     ariaLabel: "Show collections containing this page",
   },
+  {
+    key: "annotations",
+    noun: "annotation",
+    ariaLabel: "Show annotations on this page",
+  },
   { key: "connections", noun: "connection", ariaLabel: "" },
 ];
 
@@ -31,6 +36,8 @@ export function UrlStatsRow(props: {
   onSavesClick?: () => void;
   /** When set, the collections stat becomes clickable. */
   onCollectionsClick?: () => void;
+  /** When set, the annotations stat becomes clickable. */
+  onAnnotationsClick?: () => void;
 }) {
   const pending = props.stats === "pending";
   const stats = props.stats === "pending" ? undefined : props.stats;
@@ -39,6 +46,7 @@ export function UrlStatsRow(props: {
   > = {
     saves: props.onSavesClick,
     collections: props.onCollectionsClick,
+    annotations: props.onAnnotationsClick,
   };
 
   return (
