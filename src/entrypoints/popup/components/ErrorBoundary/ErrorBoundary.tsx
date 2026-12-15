@@ -17,6 +17,11 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     return { failed: true };
   }
 
+  override componentDidCatch(error: unknown) {
+    // The fallback hides what broke, so say it here
+    console.error("[Semble] A section failed to render:", error);
+  }
+
   override render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
