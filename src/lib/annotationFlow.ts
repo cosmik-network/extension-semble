@@ -91,3 +91,15 @@ export interface AnnotateSelectionMessage {
 export type AnnotateSelectionResponse =
   | { ok: true }
   | { ok: false; reason: "blocked" | "unanchorable" };
+
+/**
+ * Sent by the side panel or popup to a page's content script when a passage's
+ * card is clicked: scrolls the page to the highlight and flashes it.
+ */
+export const SHOW_PASSAGE_MESSAGE = "semble:show-passage";
+
+/** Payload for {@link SHOW_PASSAGE_MESSAGE}. */
+export interface ShowPassageMessage {
+  type: typeof SHOW_PASSAGE_MESSAGE;
+  cid: string;
+}
