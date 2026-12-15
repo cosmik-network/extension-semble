@@ -139,7 +139,14 @@ function App(props: { host: HTMLElement; scale: number }) {
       >
         {/* Mantine's dark-scheme selectors need the attribute inside the
             shadow tree too; the host only carries it for the variables */}
-        <div data-mantine-color-scheme={scheme} ref={setPortalTarget}>
+        <div
+          data-mantine-color-scheme={scheme}
+          ref={setPortalTarget}
+          // `light-dark()` reads `color-scheme`, which Mantine sets on the
+          // page's root, not in this shadow tree. Without it the note bubble
+          // went light under white text in dark mode.
+          style={{ colorScheme: scheme }}
+        >
           <PageAnnotations host={props.host} />
           <AnnotationPopover />
         </div>
