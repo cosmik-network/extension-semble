@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Center,
+  Group,
   Loader,
   Space,
   Stack,
@@ -61,7 +62,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
     setView("settings");
   };
 
-  const tabUrl = useActiveTabUrl();
+  const tabUrl = useActiveTabUrl(surface);
   const profile = useMyProfile();
   const hasKey = !!useApiKey();
   const saveAllJob = useSaveAllJob();
@@ -165,6 +166,17 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       <Space h="md" />
 
       <ScopeMissingNotice />
+
+      {tabUrl.pendingUrl !== undefined && view === "main" && (
+        <Alert color="gray" variant="light" p="xs" mb="sm">
+          <Group justify="space-between" wrap="nowrap" gap="xs">
+            <Text size="xs">You moved to another page.</Text>
+            <Button size="compact-xs" onClick={tabUrl.refresh}>
+              Update
+            </Button>
+          </Group>
+        </Alert>
+      )}
 
       {view === "search" ? (
         <Stack gap="sm" style={{ flex: 1, minHeight: 0 }}>
