@@ -1,8 +1,8 @@
 import { Spoiler, Text } from "@mantine/core";
 import classes from "./AnnotationPassage.module.css";
 
-// Four lines of sm text, so the clamp never cuts through a line
-const CLAMPED_HEIGHT = 4 * 14 * 1.55;
+// Two lines of sm text, so the clamp never cuts through a line
+const CLAMPED_HEIGHT = 2 * 14 * 1.55;
 
 /**
  * The quoted passage, washed like a highlight, clamped with Read more. With

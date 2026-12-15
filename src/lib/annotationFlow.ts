@@ -91,3 +91,27 @@ export interface AnnotateSelectionMessage {
 export type AnnotateSelectionResponse =
   | { ok: true }
   | { ok: false; reason: "blocked" | "unanchorable" };
+
+/**
+ * Sent by a page when a highlight is clicked. The background opens the side
+ * panel, which scrolls to that passage's card.
+ */
+export const OPEN_PASSAGE_MESSAGE = "semble:open-passage";
+
+/** Payload for {@link OPEN_PASSAGE_MESSAGE}. */
+export interface OpenPassageMessage {
+  type: typeof OPEN_PASSAGE_MESSAGE;
+  cid: string;
+}
+
+/**
+ * Sent by the side panel or popup to a page's content script when a passage's
+ * card is clicked: scrolls the page to the highlight and flashes it.
+ */
+export const SHOW_PASSAGE_MESSAGE = "semble:show-passage";
+
+/** Payload for {@link SHOW_PASSAGE_MESSAGE}. */
+export interface ShowPassageMessage {
+  type: typeof SHOW_PASSAGE_MESSAGE;
+  cid: string;
+}

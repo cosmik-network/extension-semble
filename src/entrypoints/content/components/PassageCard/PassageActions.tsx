@@ -1,17 +1,17 @@
+import { useEffect, useState } from "react";
 import {
   ActionIcon,
   Button,
+  Divider,
   Group,
-  Menu,
   Stack,
   Text,
   Tooltip,
 } from "@mantine/core";
-import { BsThreeDots, BsTrash2Fill } from "react-icons/bs";
+import { BsTrash2Fill } from "react-icons/bs";
 import { FaBluesky } from "react-icons/fa6";
 import { FiPlus } from "react-icons/fi";
 import { IoMdCheckmark } from "react-icons/io";
-import { LuExternalLink } from "react-icons/lu";
 import { MdOutlineStickyNote2 } from "react-icons/md";
 import { TbPlugConnected } from "react-icons/tb";
 import type { AnnotationPassage } from "../../../../lib/annotations";
@@ -21,12 +21,15 @@ import { useAnnotationLibraryStatus } from "../../../../lib/queries";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { passageQuote } from "../../lib/annotationGroups";
 import { blueskyShareHref } from "../../lib/blueskyShareHref";
+import { BUTTON_RADIUS } from "../SelectionToolbar/SelectionToolbar";
 
 interface Props {
   passage: AnnotationPassage;
   /** Save it as your own, or update yours: note and collections */
   onSave: () => void;
   onConnect: () => void;
+  /** Pill style, like the Annotate popover: subtle buttons in one row */
+  inline?: boolean;
 }
 
 /**
@@ -45,6 +48,20 @@ export function PassageActions(props: Props) {
     : undefined;
   const libraryCount = props.passage.libraryCount;
   const connectionCount = props.passage.connectionCount ?? 0;
+  const noteCount = props.passage.cards.filter((card) => card.note).length;
+  // The first click arms the button; a second within 3s removes. A stray
+  // click on a hover card then can't delete an annotation.
+  const [confirming, setConfirming] = useState(false);
+  // Red on hover, so the button says what it does before the click
+  const [trashHot, setTrashHot] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const timeout = window.setTimeout(() => setConfirming(false), 3000);
+    return () => clearTimeout(timeout);
+  }, [confirming]);
+  const look = props.inline
+    ? ({ variant: "subtle", radius: BUTTON_RADIUS } as const)
+    : ({ variant: "light", radius: "xl" } as const);
   const saveIcon = isInLibrary ? (
     <IoMdCheckmark size={18} />
   ) : (
@@ -53,101 +70,108 @@ export function PassageActions(props: Props) {
 
   return (
     <Stack gap="xs">
-      <Group justify="space-between">
-        <Group gap="xs">
-          <Tooltip label="Save or update" withArrow withinPortal={false}>
+      <Group gap={2} wrap="nowrap">
+        {/* Your copy: update it, or take it back */}
+        <Group gap={props.inline ? 2 : "xs"} wrap="nowrap">
+          <Tooltip
+            label={isInLibrary ? "Update" : "Save"}
+            withArrow
+            withinPortal={false}
+          >
             <Button
-              variant="light"
+              {...look}
               color="gray"
               size="xs"
-              radius="xl"
-              leftSection={libraryCount > 0 ? saveIcon : undefined}
-              aria-label={
-                isInLibrary ? "In your library, update it" : "Save to library"
-              }
+              aria-label={isInLibrary ? "Update annotation" : "Save annotation"}
               onClick={props.onSave}
+              leftSection={saveIcon}
             >
-              {libraryCount || saveIcon}
+              {libraryCount}
             </Button>
           </Tooltip>
+          {isInLibrary && (
+            <Tooltip
+              label={confirming ? "Click again to remove" : "Remove annotation"}
+              withArrow
+              withinPortal={false}
+            >
+              <ActionIcon
+                {...look}
+                variant={confirming ? "filled" : look.variant}
+                color={confirming || trashHot ? "red" : "gray"}
+                onMouseEnter={() => setTrashHot(true)}
+                onMouseLeave={() => setTrashHot(false)}
+                disabled={removeAnnotation.isPending}
+                aria-label={
+                  confirming
+                    ? "Confirm removing the annotation"
+                    : "Remove annotation"
+                }
+                onClick={() => {
+                  if (!confirming) return setConfirming(true);
+                  setConfirming(false);
+                  if (myCard) removeAnnotation.mutate(myCard.id);
+                }}
+              >
+                <BsTrash2Fill size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </Group>
 
+        <Divider orientation="vertical" my={6} mx={2} />
+
+        {/* The passage's links and notes */}
+        <Group gap={props.inline ? 2 : "xs"} wrap="nowrap">
           <Tooltip
             label="Connect to another card"
             withArrow
             withinPortal={false}
           >
             <Button
-              variant="light"
+              {...look}
               color={status.data?.isConnected ? "green" : "gray"}
               size="xs"
-              radius="xl"
-              leftSection={
-                connectionCount > 0 ? <TbPlugConnected size={15} /> : undefined
-              }
               aria-label="Connect"
               onClick={props.onConnect}
+              leftSection={<TbPlugConnected size={15} />}
             >
-              {connectionCount || <TbPlugConnected size={15} />}
+              {connectionCount}
+            </Button>
+          </Tooltip>
+
+          <Tooltip label="Notes on Semble" withArrow withinPortal={false}>
+            <Button
+              {...look}
+              component="a"
+              href={sembleAnnotationUrl(props.passage.cid, { tab: "notes" })}
+              target="_blank"
+              rel="noopener noreferrer"
+              color="gray"
+              size="xs"
+              aria-label={`${noteCount} ${noteCount === 1 ? "note" : "notes"}`}
+              leftSection={<MdOutlineStickyNote2 size={16} />}
+            >
+              {noteCount}
             </Button>
           </Tooltip>
         </Group>
 
-        {/* Portals (into the shadow root's target): in place, the card's
-            overflow and the merged feed's scroll box would clip it */}
-        <Menu shadow="sm" position="bottom-end">
-          <Menu.Target>
-            <ActionIcon
-              variant="light"
-              color="gray"
-              radius="xl"
-              aria-label="More"
-            >
-              <BsThreeDots size={18} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item
-              component="a"
-              href={sembleAnnotationUrl(props.passage.cid)}
-              target="_blank"
-              rel="noopener noreferrer"
-              leftSection={<LuExternalLink />}
-            >
-              Open in Semble
-            </Menu.Item>
-            <Menu.Item
-              component="a"
-              href={blueskyShareHref(quote, props.passage.cid)}
-              target="_blank"
-              rel="noopener noreferrer"
-              leftSection={<FaBluesky />}
-            >
-              Share via Bluesky
-            </Menu.Item>
-            {isInLibrary && (
-              <>
-                <Menu.Item
-                  leftSection={<MdOutlineStickyNote2 />}
-                  onClick={props.onSave}
-                >
-                  Edit note
-                </Menu.Item>
-                <Menu.Item leftSection={<FiPlus />} onClick={props.onSave}>
-                  Add to collections
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item
-                  color="red"
-                  leftSection={<BsTrash2Fill />}
-                  disabled={removeAnnotation.isPending}
-                  onClick={() => myCard && removeAnnotation.mutate(myCard.id)}
-                >
-                  Remove annotation
-                </Menu.Item>
-              </>
-            )}
-          </Menu.Dropdown>
-        </Menu>
+        <Divider orientation="vertical" my={6} mx={2} />
+
+        <Tooltip label="Share via Bluesky" withArrow withinPortal={false}>
+          <ActionIcon
+            {...look}
+            component="a"
+            href={blueskyShareHref(quote, props.passage.cid)}
+            target="_blank"
+            rel="noopener noreferrer"
+            color="gray"
+            aria-label="Share via Bluesky"
+          >
+            <FaBluesky size={14} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
       {removeError && (
         <Text size="xs" c="red">

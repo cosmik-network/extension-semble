@@ -1,5 +1,5 @@
 import { Group, Stack } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiEdit3 } from "react-icons/fi";
 import { useAnnotationsForUrl, useMyProfile } from "../../../../lib/queries";
 import {
@@ -22,7 +22,13 @@ import { ErrorBoundary } from "../ErrorBoundary";
  * by author (everyone, or just the signed-in user) and sorts by the endpoint's
  * fields; each combination caches separately, so switching back is instant.
  */
-export function AnnotationsTab(props: { url: string; active: boolean }) {
+export function AnnotationsTab(props: {
+  url: string;
+  active: boolean;
+  /** A passage to scroll to and light up, asked for at `focusAt` */
+  focusCid?: string;
+  focusAt?: number;
+}) {
   const [sort, setSort] = useState<AnnotationSortKey>("newest");
   const [author, setAuthor] = useState<AnnotationAuthorScope>("everyone");
   const myId = useMyProfile().data?.id;
@@ -38,6 +44,28 @@ export function AnnotationsTab(props: { url: string; active: boolean }) {
   });
   // An unfiltered empty page has nothing to filter or order; a filtered one
   // keeps the toolbar so the user can switch back to everyone.
+  // A page click on a highlight: show everyone's annotations, then scroll to
+  // the passage once its card is in the list
+  const [flashCid, setFlashCid] = useState<string | null>(null);
+  const handledAt = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (props.focusAt !== undefined) setAuthor("everyone");
+  }, [props.focusAt]);
+  const loaded = query.data?.pages.length;
+  useEffect(() => {
+    if (!props.focusCid || props.focusAt === handledAt.current) return;
+    if (!props.active || author !== "everyone") return;
+    const card = [
+      ...document.querySelectorAll<HTMLElement>("[data-passage-cid]"),
+    ].find((element) => element.dataset.passageCid === props.focusCid);
+    if (!card) return;
+    handledAt.current = props.focusAt;
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+    setFlashCid(props.focusCid);
+    const timeout = window.setTimeout(() => setFlashCid(null), 1800);
+    return () => clearTimeout(timeout);
+  }, [props.focusCid, props.focusAt, props.active, author, loaded]);
+
   const isEmpty = query.data?.pages[0]?.annotations.length === 0;
   const showToolbar = !isEmpty || mine;
 
@@ -68,7 +96,7 @@ export function AnnotationsTab(props: { url: string; active: boolean }) {
         renderItem={(item) => (
           // One malformed passage drops its own card, not the whole popup
           <ErrorBoundary fallback={null}>
-            <AnnotationCard annotation={item} />
+            <AnnotationCard annotation={item} flash={item.cid === flashCid} />
           </ErrorBoundary>
         )}
         emptyMessage={

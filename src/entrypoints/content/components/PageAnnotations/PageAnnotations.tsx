@@ -1,4 +1,11 @@
 import { Popover } from "@mantine/core";
+import { browser } from "wxt/browser";
+import {
+  OPEN_PASSAGE_MESSAGE,
+  SHOW_PASSAGE_MESSAGE,
+  type OpenPassageMessage,
+  type ShowPassageMessage,
+} from "../../../../lib/annotationFlow";
 import {
   useEffect,
   useEffectEvent,
@@ -34,8 +41,44 @@ const Z_INDEX = 200;
 const OPEN_DELAY_MS = 300;
 /** Grace for the pointer to cross from the stroke to its card. */
 const CLOSE_DELAY_MS = 250;
+/** No scroll began this soon after the jump: the passage is already in place. */
+const SCROLL_START_MS = 150;
+/** No scroll event for this long: the scroll has ended. */
+const SCROLL_SETTLE_MS = 120;
+/** Flash anyway after this long, whatever the scroll is doing. */
+const MAX_SCROLL_WAIT_MS = 2000;
 /** How long a stroke jumped to from the rail stays lit. */
 const FLASH_MS = 1200;
+
+/**
+ * Runs `done` once scrolling has stopped: when no scroll event has come for a
+ * moment, or at once if nothing starts moving. Gives up waiting after
+ * `MAX_SCROLL_WAIT_MS`. Returns a cancel function.
+ */
+function afterScroll(done: () => void): () => void {
+  let settle = window.setTimeout(finish, SCROLL_START_MS);
+  const cap = window.setTimeout(finish, MAX_SCROLL_WAIT_MS);
+  const onScroll = () => {
+    clearTimeout(settle);
+    settle = window.setTimeout(finish, SCROLL_SETTLE_MS);
+  };
+  // Any scroller counts: the page, or a pane inside it
+  document.addEventListener("scroll", onScroll, {
+    capture: true,
+    passive: true,
+  });
+
+  function cancel() {
+    clearTimeout(settle);
+    clearTimeout(cap);
+    document.removeEventListener("scroll", onScroll, { capture: true });
+  }
+  function finish() {
+    cancel();
+    done();
+  }
+  return cancel;
+}
 
 /** Where a stroke was hit: its id, and which of its lines. */
 interface Hit {
@@ -243,7 +286,14 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     if (!hit) return;
     cancelOpen();
     cancelClose();
-    setCard({ ...hit, isEngaged: true });
+    setCard(null);
+    // The side panel shows the passage's notes, saves and connections
+    const cid = strokes.find((stroke) => stroke.group.id === hit.id)?.group
+      .passages[0]?.passage.cid;
+    if (cid) {
+      const message: OpenPassageMessage = { type: OPEN_PASSAGE_MESSAGE, cid };
+      void browser.runtime.sendMessage(message).catch(() => {});
+    }
   });
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -300,9 +350,16 @@ export function PageAnnotations(props: { host: HTMLElement }) {
   // -- The rail -------------------------------------------------------------
 
   const flashTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => clearTimeout(flashTimer.current), []);
+  const cancelScrollWait = useRef<(() => void) | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(flashTimer.current);
+      cancelScrollWait.current?.();
+    },
+    [],
+  );
 
-  const jumpTo = (id: string) => {
+  const jumpTo = (id: string, openCard = true) => {
     const stroke = strokes.find((s) => s.group.id === id);
     const start = stroke?.range.startContainer;
     const element =
@@ -320,11 +377,34 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     });
     cancelOpen();
     cancelClose();
-    setCard({ id, line: 0, isEngaged: true });
-    setFlashId(id);
+    if (openCard) setCard({ id, line: 0, isEngaged: true });
+    // Flash once the scroll lands. A smooth scroll down a long article takes
+    // longer than the flash, which would end before the reader got there.
     clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    cancelScrollWait.current?.();
+    setFlashId(null);
+    cancelScrollWait.current = afterScroll(() => {
+      setFlashId(id);
+      flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    });
   };
+
+  // The side panel's card was clicked: scroll to the passage and flash it,
+  // without opening the card over the text the reader came to see
+  const onShowPassage = useEffectEvent((cid: string) => {
+    const stroke = strokes.find((s) =>
+      s.group.passages.some((item) => item.passage.cid === cid),
+    );
+    if (stroke) jumpTo(stroke.group.id, false);
+  });
+  useEffect(() => {
+    const listener = (message: unknown) => {
+      const { type, cid } = (message ?? {}) as Partial<ShowPassageMessage>;
+      if (type === SHOW_PASSAGE_MESSAGE && cid) onShowPassage(cid);
+    };
+    browser.runtime.onMessage.addListener(listener);
+    return () => browser.runtime.onMessage.removeListener(listener);
+  }, []);
 
   if (!hasStrokes) return null;
 
@@ -385,7 +465,11 @@ export function PageAnnotations(props: { host: HTMLElement }) {
         >
           <Popover.Target>
             <span
-              style={{ position: "absolute", pointerEvents: "none", ...cardRect }}
+              style={{
+                position: "absolute",
+                pointerEvents: "none",
+                ...cardRect,
+              }}
             />
           </Popover.Target>
           <Popover.Dropdown

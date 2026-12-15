@@ -1,7 +1,7 @@
-/* Hover feedback has no Mantine prop equivalent — CSS only for this.
-   Same tint as the Related and Connections cards. */
+/* A click on the card shows the passage in the article, so it tints on hover */
 .root {
   position: relative;
+  cursor: pointer;
   transition:
     background-color 100ms ease,
     border-color 100ms ease;
@@ -11,17 +11,25 @@
   }
 }
 
-/* The whole card opens the passage on Semble */
-.link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Masked content, like the passage's Spoiler, would otherwise paint over it */
-  z-index: 1;
+/* Lit when a click on the page's highlight brings the reader to this card */
+.root[data-flash] {
+  background-color: var(--mantine-color-yellow-light);
+  border-color: var(--mantine-color-yellow-filled);
 }
 
-/* Paint interactive descendants above the link; :where lets self-positioned ones keep their layout. */
-:where(.root :is(a, button):not(.link)) {
-  position: relative;
-  z-index: 2;
+/* The Semble mark, greyed out: it names the destination without pulling the eye */
+.semble {
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition: opacity 100ms ease;
+
+  .saves:hover & {
+    opacity: 1;
+  }
+}
+
+/* The count and the mark sit together as one link */
+.saves {
+  align-items: center;
+  gap: 8px;
 }

@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { Anchor, Stack } from "@mantine/core";
 import type { AnnotationCardSummary } from "../../../../lib/annotations";
 import { useNotesForAnnotation } from "../../../../lib/queries";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { AnnotationNote } from "./AnnotationNote";
-import { AnnotationNoteAuthorSkeleton } from "./Skeleton.AnnotationNoteAuthor";
 
 interface Props {
   url: string;
@@ -21,15 +21,29 @@ interface Props {
  */
 export function AnnotationNotes(props: Props) {
   const query = useNotesForAnnotation(props.url, props.quote);
+  const [expanded, setExpanded] = useState(false);
 
   if (query.data) {
-    const notes = query.data.pages.flatMap((page) => page.notes);
+    const all = query.data.pages.flatMap((page) => page.notes);
+    const notes = expanded ? all : all.slice(0, COLLAPSED_NOTES);
     return (
       <Stack gap="xs">
         {notes.map((note) => (
-          <AnnotationNote key={note.id} note={note.note} author={note.author} />
+          <AnnotationNote
+            key={note.id}
+            note={note.note}
+            author={note.author}
+            createdAt={note.createdAt}
+          />
         ))}
-        {query.hasNextPage && (
+        {all.length > COLLAPSED_NOTES && (
+          <ExpandNotes
+            expanded={expanded}
+            hidden={all.length - COLLAPSED_NOTES}
+            onToggle={() => setExpanded((open) => !open)}
+          />
+        )}
+        {expanded && query.hasNextPage && (
           <Anchor
             href={sembleAnnotationUrl(props.cid, { tab: "notes" })}
             target="_blank"
@@ -45,17 +59,50 @@ export function AnnotationNotes(props: Props) {
     );
   }
 
+  const preview = expanded
+    ? props.previewNotes
+    : props.previewNotes.slice(0, COLLAPSED_NOTES);
   return (
     <Stack gap="xs">
-      {props.previewNotes.map((card) => (
+      {preview.map((card) => (
         <AnnotationNote
           key={card.cardId}
           note={card.note}
-          authorSlot={
-            query.isError ? undefined : <AnnotationNoteAuthorSkeleton />
-          }
+          createdAt={card.createdAt}
         />
       ))}
+      {props.previewNotes.length > COLLAPSED_NOTES && (
+        <ExpandNotes
+          expanded={expanded}
+          hidden={props.previewNotes.length - COLLAPSED_NOTES}
+          onToggle={() => setExpanded((open) => !open)}
+        />
+      )}
     </Stack>
+  );
+}
+
+/** Notes shown before the rest fold away. */
+const COLLAPSED_NOTES = 2;
+
+function ExpandNotes(props: {
+  expanded: boolean;
+  hidden: number;
+  onToggle: () => void;
+}) {
+  return (
+    <Anchor
+      component="button"
+      type="button"
+      fz="xs"
+      fw={600}
+      c="gray"
+      ta="left"
+      onClick={props.onToggle}
+    >
+      {props.expanded
+        ? "Show fewer notes"
+        : `Show ${props.hidden} more ${props.hidden === 1 ? "note" : "notes"}`}
+    </Anchor>
   );
 }
