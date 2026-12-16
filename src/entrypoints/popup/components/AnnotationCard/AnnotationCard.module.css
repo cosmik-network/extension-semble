@@ -2,6 +2,7 @@
    Same tint as the Related and Connections cards. */
 .root {
   position: relative;
+  cursor: pointer;
   transition:
     background-color 100ms ease,
     border-color 100ms ease;
@@ -9,21 +10,6 @@
   &:hover {
     background-color: var(--mantine-color-gray-light);
   }
-}
-
-/* The whole card opens the passage on Semble */
-.link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Masked content, like the passage's Spoiler, would otherwise paint over it */
-  z-index: 1;
-}
-
-/* Paint interactive descendants above the link; :where lets self-positioned ones keep their layout. */
-:where(.root :is(a, button):not(.link)) {
-  position: relative;
-  z-index: 2;
 }
 
 /* Lit when a click on the page's highlight brings the reader to this card */

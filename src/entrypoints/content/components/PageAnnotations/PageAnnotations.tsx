@@ -3,6 +3,8 @@ import { browser } from "wxt/browser";
 import {
   OPEN_PASSAGE_MESSAGE,
   type OpenPassageMessage,
+  SHOW_PASSAGE_MESSAGE,
+  type ShowPassageMessage,
 } from "../../../../lib/annotationFlow";
 import {
   useEffect,
@@ -314,7 +316,7 @@ export function PageAnnotations(props: { host: HTMLElement }) {
   const flashTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(flashTimer.current), []);
 
-  const jumpTo = (id: string) => {
+  const jumpTo = (id: string, openCard = true) => {
     const stroke = strokes.find((s) => s.group.id === id);
     const start = stroke?.range.startContainer;
     const element =
@@ -332,11 +334,28 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     });
     cancelOpen();
     cancelClose();
-    setCard({ id, line: 0, isEngaged: true });
+    if (openCard) setCard({ id, line: 0, isEngaged: true });
     setFlashId(id);
     clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
   };
+
+  // The side panel's card was clicked: scroll to the passage and flash it,
+  // without opening the card over the text the reader came to see
+  const onShowPassage = useEffectEvent((cid: string) => {
+    const stroke = strokes.find((s) =>
+      s.group.passages.some((item) => item.passage.cid === cid),
+    );
+    if (stroke) jumpTo(stroke.group.id, false);
+  });
+  useEffect(() => {
+    const listener = (message: unknown) => {
+      const { type, cid } = (message ?? {}) as Partial<ShowPassageMessage>;
+      if (type === SHOW_PASSAGE_MESSAGE && cid) onShowPassage(cid);
+    };
+    browser.runtime.onMessage.addListener(listener);
+    return () => browser.runtime.onMessage.removeListener(listener);
+  }, []);
 
   if (!hasStrokes) return null;
 

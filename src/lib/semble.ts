@@ -49,6 +49,23 @@ function setCachedKey(next: string | undefined) {
   for (const listener of listeners) listener();
 }
 
+const devKeySeededItem = storage.defineItem<boolean>("local:devApiKeySeeded", {
+  fallback: false,
+});
+
+/**
+ * Dev builds only. This stores `VITE_SEMBLE_API_KEY` as the API key, once,
+ * when no key is stored. Logging out later stays logged out. Vite drops the
+ * branch from production builds, so the key never ships.
+ */
+async function seedDevApiKey(): Promise<void> {
+  if (!import.meta.env.DEV) return;
+  const devKey = import.meta.env.VITE_SEMBLE_API_KEY;
+  if (!devKey || (await devKeySeededItem.getValue())) return;
+  if (!(await apiKeyItem.getValue())) await apiKeyItem.setValue(devKey);
+  await devKeySeededItem.setValue(true);
+}
+
 let initPromise: Promise<void> | undefined;
 
 /**
@@ -59,6 +76,7 @@ let initPromise: Promise<void> | undefined;
 export function initApiKey(): Promise<void> {
   return (initPromise ??= (async () => {
     if (isViaBackground) return initSessionViaBackground();
+    await seedDevApiKey();
     setCachedKey((await apiKeyItem.getValue()) ?? undefined);
     apiKeyItem.watch((value) => setCachedKey(value ?? undefined));
   })());
