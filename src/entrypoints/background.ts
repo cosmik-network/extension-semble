@@ -182,11 +182,6 @@ const MENU_ITEMS = [
     contexts: ["selection"],
   },
   {
-    id: "semble-save-selection",
-    title: "Save page with selection as note",
-    contexts: ["selection"],
-  },
-  {
     id: "semble-save-window",
     title: "Save all tabs in this window to Semble",
     contexts: ["page"],
@@ -194,7 +189,7 @@ const MENU_ITEMS = [
   {
     id: BLOCK_SITE_MENU_ID,
     title: "Turn off Semble on this site",
-    contexts: ["page"],
+    contexts: ["page", "selection"],
   },
 ] as const;
 
@@ -882,16 +877,11 @@ export default defineBackground(() => {
         : info.pageUrl;
     if (!isSupportedUrl(url)) return;
 
-    const note =
-      info.menuItemId === "semble-save-selection"
-        ? info.selectionText
-        : undefined;
-
     if (!requireApiKey()) return;
 
     void (async () => {
       try {
-        await addToLibrary({ url, note });
+        await addToLibrary({ url });
         savedCache.set(url, true);
         // The badge is the tab's, so it follows the tab's own URL (a saved
         // link is another page)
