@@ -29,12 +29,12 @@ export function BlockedSites() {
     const site = normalizeSite(value);
     if (!site) {
       setError(
-        "Enter a site like example.com or a page like example.com/article",
+        "Enter a site like example.com or a page like example.com/article"
       );
       return;
     }
     setSites((current) =>
-      current.includes(site) ? current : [...current, site],
+      current.includes(site) ? current : [...current, site]
     );
     setValue("");
   };
@@ -42,10 +42,7 @@ export function BlockedSites() {
   return (
     <Stack gap="md">
       <Text fz="sm" c="dimmed">
-        Semble stays off these sites and their subdomains: no Annotate button,
-        no annotating from the right-click menu and no saved badge on its icon.
-        Add a path, like example.com/article, to turn it off on one page and
-        everything below it.
+        Enter a site address (like news.example.com) or paste a full page link.
       </Text>
 
       <form onSubmit={handleSubmit}>
