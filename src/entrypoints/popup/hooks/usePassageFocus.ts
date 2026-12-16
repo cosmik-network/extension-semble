@@ -6,12 +6,12 @@ import {
 } from "../../../lib/passageFocus";
 
 /**
- * The passage a page click asked this panel to show, or `null`. Only the
- * side panel asks for it. A stored focus older than a few seconds is a
+ * The passage a page click asked this panel to show, or `null`. The
+ * popup and the side panel both ask for it. A stored focus older than a few seconds is a
  * leftover from an earlier session, so it counts as none.
  */
-export function usePassageFocus(enabled: boolean): PassageFocus | null {
+export function usePassageFocus(): PassageFocus | null {
   const [focus] = useStoredValue(passageFocusStore, null);
-  if (!enabled || !focus) return null;
+  if (!focus) return null;
   return Date.now() - focus.at < PASSAGE_FOCUS_MAX_AGE_MS ? focus : null;
 }

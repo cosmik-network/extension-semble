@@ -66,7 +66,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
 
   const tabUrl = useActiveTabUrl(surface);
   // A clicked highlight brings the side panel back to the page's main view
-  const passageFocus = usePassageFocus(surface === "sidepanel");
+  const passageFocus = usePassageFocus();
   const focusedAt = passageFocus?.at;
   useEffect(() => {
     if (focusedAt !== undefined) setView("main");
