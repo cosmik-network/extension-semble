@@ -28,7 +28,9 @@ export function BlockedSites() {
     e.preventDefault();
     const site = normalizeSite(value);
     if (!site) {
-      setError("Enter a site like example.com");
+      setError(
+        "Enter a site like example.com or a page like example.com/article",
+      );
       return;
     }
     setSites((current) =>
@@ -42,13 +44,15 @@ export function BlockedSites() {
       <Text fz="sm" c="dimmed">
         Semble stays off these sites and their subdomains: no Annotate button,
         no annotating from the right-click menu and no saved badge on its icon.
+        Add a path, like example.com/article, to turn it off on one page and
+        everything below it.
       </Text>
 
       <form onSubmit={handleSubmit}>
         <Group gap="xs" align="flex-start" wrap="nowrap">
           <TextInput
-            aria-label="Site to turn Semble off on"
-            placeholder="example.com"
+            aria-label="Site or page to turn Semble off on"
+            placeholder="example.com or example.com/article"
             radius="xl"
             value={value}
             error={error}

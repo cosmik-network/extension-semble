@@ -36,6 +36,7 @@ import {
   blockedSitesStore,
   blockingSites,
   isBlockedSite,
+  isPageEntry,
   normalizeSite,
 } from "../lib/annotationSettings";
 import { describeError } from "../lib/errors";
@@ -172,6 +173,7 @@ async function evaluateActiveTab(force = false): Promise<void> {
 }
 
 const BLOCK_SITE_MENU_ID = "semble-block-site";
+const BLOCK_PAGE_MENU_ID = "semble-block-page";
 
 const MENU_ITEMS = [
   { id: "semble-save-page", title: "Save page to Semble", contexts: ["page"] },
@@ -189,6 +191,11 @@ const MENU_ITEMS = [
   {
     id: BLOCK_SITE_MENU_ID,
     title: "Turn off Semble on this site",
+    contexts: ["page", "selection"],
+  },
+  {
+    id: BLOCK_PAGE_MENU_ID,
+    title: "Turn off Semble on this page",
     contexts: ["page", "selection"],
   },
 ] as const;
@@ -416,25 +423,34 @@ function createMenus(): void {
 
 // --- Block this site -------------------------------------------------------
 
+type BlockScope = "site" | "page";
+
 /**
- * What the block menu item does on a page: unblock the entries blocking it,
- * or block its own host. Undefined where it doesn't apply.
+ * What a block menu item does on a page: unblock the entries of its scope
+ * that block it, or block the page's host ("site") or its path ("page").
+ * Undefined where it doesn't apply: the page item has no page to name on a
+ * site's front page, and hides once the whole site is off.
  */
 function blockSiteAction(
   url: string | undefined,
   sites: readonly string[],
+  scope: BlockScope,
 ): { block: string } | { unblock: string[] } | undefined {
   if (!isSupportedUrl(url) || isSembleWebUrl(url)) return undefined;
   const blocking = blockingSites(url, sites);
-  if (blocking.length > 0) return { unblock: blocking };
-  const site = normalizeSite(url);
-  return site ? { block: site } : undefined;
+  const ofScope = blocking.filter((s) => isPageEntry(s) === (scope === "page"));
+  if (ofScope.length > 0) return { unblock: ofScope };
+  if (scope === "page" && blocking.length > 0) return undefined;
+  const entry = normalizeSite(url);
+  const site = scope === "site" ? entry?.split("/")[0] : entry;
+  if (!site || (scope === "page" && !isPageEntry(site))) return undefined;
+  return { block: site };
 }
 
 let blockMenuUpdate = 0;
 
 /**
- * Chrome can't retitle a menu as it opens, so the block item follows the
+ * Chrome can't retitle a menu as it opens, so the block items follow the
  * focused window's active tab instead.
  */
 async function updateBlockSiteMenu(): Promise<void> {
@@ -446,25 +462,35 @@ async function updateBlockSiteMenu(): Promise<void> {
       blockedSitesStore().getValue(),
     ]);
     if (update !== blockMenuUpdate) return;
-    const toggle = blockSiteAction(tab?.url, sites);
-    await browser.contextMenus.update(BLOCK_SITE_MENU_ID, {
-      visible: toggle != null,
-      title:
-        toggle == null
-          ? "Turn off Semble on this site"
-          : "block" in toggle
-            ? `Turn off Semble on ${toggle.block}`
-            : `Turn Semble back on for ${toggle.unblock.join(", ")}`,
-    });
+    for (const [id, scope, fallback] of [
+      [BLOCK_SITE_MENU_ID, "site", "Turn off Semble on this site"],
+      [BLOCK_PAGE_MENU_ID, "page", "Turn off Semble on this page"],
+    ] as const) {
+      const toggle = blockSiteAction(tab?.url, sites, scope);
+      await browser.contextMenus.update(id, {
+        visible: toggle != null,
+        title:
+          toggle == null
+            ? fallback
+            : "block" in toggle
+              ? scope === "site"
+                ? `Turn off Semble on ${toggle.block}`
+                : fallback
+              : `Turn Semble back on for ${scope === "site" ? toggle.unblock.join(", ") : "this page"}`,
+      });
+    }
   } catch {
-    // Menu not created yet; createMenus updates it once it is
+    // Menus not created yet; createMenus updates them once they are
   }
 }
 
-async function toggleBlockedSiteFromMenu(url: string | undefined) {
+async function toggleBlockedSiteFromMenu(
+  url: string | undefined,
+  scope: BlockScope,
+) {
   const store = blockedSitesStore();
   const sites = await store.getValue();
-  const toggle = blockSiteAction(url, sites);
+  const toggle = blockSiteAction(url, sites, scope);
   if (!toggle) return;
   await store.setValue(
     "block" in toggle
@@ -862,8 +888,14 @@ export default defineBackground(() => {
       void requestSaveAllTabs(tab?.windowId);
       return;
     }
-    if (info.menuItemId === BLOCK_SITE_MENU_ID) {
-      void toggleBlockedSiteFromMenu(info.pageUrl ?? tab?.url);
+    if (
+      info.menuItemId === BLOCK_SITE_MENU_ID ||
+      info.menuItemId === BLOCK_PAGE_MENU_ID
+    ) {
+      void toggleBlockedSiteFromMenu(
+        info.pageUrl ?? tab?.url,
+        info.menuItemId === BLOCK_PAGE_MENU_ID ? "page" : "site",
+      );
       return;
     }
     if (info.menuItemId === "semble-annotate-selection") {
