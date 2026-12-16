@@ -206,12 +206,16 @@ function requireApiKey(): boolean {
   return false;
 }
 
+/** The open preference, kept in memory: a click's gesture can't wait on storage. */
+let currentOpenMode: OpenMode = "popup";
+
 /**
  * Routes toolbar-icon clicks to the popup or the side panel per the user's
  * preference. Side-panel mode clears the action popup and asks Chrome to open
  * the panel on click; popup mode restores the default popup.
  */
 async function applyOpenMode(mode: OpenMode): Promise<void> {
+  currentOpenMode = mode;
   const manifest = browser.runtime.getManifest() as {
     action?: { default_popup?: string };
   };
@@ -226,21 +230,26 @@ async function applyOpenMode(mode: OpenMode): Promise<void> {
   }
 }
 
-// --- Open a clicked highlight in the side panel -----------------------------
+// --- Open a clicked highlight in the popup or side panel --------------------
 
 /**
- * Opens the side panel for a clicked highlight and tells it which passage.
+ * Opens the popup or side panel, per the user's preference, for a clicked
+ * highlight and tells it which passage.
  * The open call goes first and isn't preceded by an await: the browser only
- * allows it while the click's user gesture is live. Without a side panel, or
- * if it won't open, the passage opens on Semble in a new tab.
+ * allows it while the click's user gesture is live. If it won't open, the
+ * passage opens on Semble in a new tab.
  */
 async function handleOpenPassage(
   message: OpenPassageMessage,
   sender: { tab?: { windowId?: number } },
 ): Promise<void> {
   try {
-    if (!canUseSidePanel()) throw new Error("No side panel");
-    const opened = openSidePanel(sender.tab?.windowId);
+    // Open first, with no await before it: both calls need the click's user
+    // gesture. The surface follows the toolbar preference.
+    const opened =
+      currentOpenMode === "sidepanel" && canUseSidePanel()
+        ? openSidePanel(sender.tab?.windowId)
+        : action.openPopup();
     await passageFocusStore().setValue({ cid: message.cid, at: Date.now() });
     await opened;
   } catch {
