@@ -439,6 +439,8 @@ function blockSiteAction(
   if (!isSupportedUrl(url) || isSembleWebUrl(url)) return undefined;
   const blocking = blockingSites(url, sites);
   const ofScope = blocking.filter((s) => isPageEntry(s) === (scope === "page"));
+  // A site or parent domain that's off covers every page on it
+  if (scope === "page" && blocking.length > ofScope.length) return undefined;
   if (ofScope.length > 0) return { unblock: ofScope };
   if (scope === "page" && blocking.length > 0) return undefined;
   const entry = normalizeSite(url);
