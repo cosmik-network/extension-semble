@@ -28,11 +28,13 @@ export function BlockedSites() {
     e.preventDefault();
     const site = normalizeSite(value);
     if (!site) {
-      setError("Enter a site like example.com");
+      setError(
+        "Enter a site like example.com or a page like example.com/article"
+      );
       return;
     }
     setSites((current) =>
-      current.includes(site) ? current : [...current, site],
+      current.includes(site) ? current : [...current, site]
     );
     setValue("");
   };
@@ -40,15 +42,14 @@ export function BlockedSites() {
   return (
     <Stack gap="md">
       <Text fz="sm" c="dimmed">
-        Semble stays off these sites and their subdomains: no Annotate button,
-        no annotating from the right-click menu and no saved badge on its icon.
+        Enter a site address (like news.example.com) or paste a full page link.
       </Text>
 
       <form onSubmit={handleSubmit}>
         <Group gap="xs" align="flex-start" wrap="nowrap">
           <TextInput
-            aria-label="Site to turn Semble off on"
-            placeholder="example.com"
+            aria-label="Site or page to turn Semble off on"
+            placeholder="example.com or example.com/article"
             radius="xl"
             value={value}
             error={error}

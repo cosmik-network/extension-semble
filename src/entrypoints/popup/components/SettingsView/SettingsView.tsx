@@ -39,7 +39,7 @@ const TITLES: Record<SettingsSection, string> = {
   account: "Account",
   general: "Display",
   annotations: "Annotations",
-  sites: "Sites with Semble off",
+  sites: "Turn off Semble On",
 };
 
 const ICONS: Record<Exclude<SettingsSection, "account">, IconType> = {
