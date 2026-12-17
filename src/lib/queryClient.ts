@@ -7,7 +7,7 @@ import { noteScopeMissingError } from "./scopeMissing";
  * notice (mirrors the webapp's global auth error handler).
  */
 function handleCacheError(error: unknown): void {
-  noteScopeMissingError(error);
+  void noteScopeMissingError(error);
 }
 
 /**

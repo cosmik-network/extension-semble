@@ -43,6 +43,8 @@ export interface Session {
   savedCid?: string;
   /** The save didn't land (API error, or the background is unreachable). */
   hasFailed: boolean;
+  /** hasFailed because the PDS lacked an OAuth scope: reconnect needed. */
+  scopeMissing: boolean;
   isUndoing: boolean;
 }
 
@@ -84,7 +86,7 @@ export function subscribe(listener: () => void): () => void {
 }
 
 export function open(passage: Passage): void {
-  set({ passage, stage: "select", hasFailed: false, isUndoing: false });
+  set({ passage, stage: "select", hasFailed: false, scopeMissing: false, isUndoing: false });
 }
 
 export function close(): void {
@@ -113,7 +115,12 @@ export function annotate(): void {
     updateIfStill(id, (current) =>
       response?.ok
         ? { ...current, savedCardId: response.cardId, savedCid: response.cid }
-        : { ...current, hasFailed: true },
+        : {
+            ...current,
+            hasFailed: true,
+            // The extension surface opened with the reconnect notice
+            scopeMissing: !!response?.scopeMissing,
+          },
     );
   });
 }

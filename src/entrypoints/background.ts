@@ -38,12 +38,20 @@ import {
   isBlockedSite,
   normalizeSite,
 } from "../lib/annotationSettings";
-import { describeError } from "../lib/errors";
+import { describeError, isScopeMissingError } from "../lib/errors";
 import {
   addToLibrary,
+  getMyProfile,
   isUrlInLibrary,
   removeFromLibrary,
 } from "../lib/library";
+import {
+  RECONNECT_FOR_SCOPE_MESSAGE,
+  dismissScopeMissing,
+  noteScopeMissingError,
+  setScopeReconnectFailed,
+  setScopeReconnecting,
+} from "../lib/scopeMissing";
 import {
   getApiKey,
   hasApiKey,
@@ -53,6 +61,7 @@ import {
   SEMBLE_SESSION_CHANGED_MESSAGE,
   SEMBLE_SESSION_MESSAGE,
   subscribeApiKey,
+  xrpcUrl,
   type SembleRpcMessage,
   type SembleSessionChange,
 } from "../lib/semble";
@@ -257,6 +266,55 @@ async function handleOpenPassage(
   }
 }
 
+// --- Scope-missing reconnect ------------------------------------------------
+
+/**
+ * A save the background made was rejected with PDS_SCOPE_MISSING: record the
+ * notice (the popup and side panel render it from storage) and open the popup
+ * or side panel per the user's preference, so the reconnect action is right
+ * there. Every failure opens it — the notice alone is easy to miss.
+ */
+async function surfaceScopeMissing(err: unknown, windowId?: number): Promise<void> {
+  console.warn("[semble] save rejected — an OAuth scope is missing:", err);
+  await noteScopeMissingError(err);
+  await openSurfaceForJob(windowId);
+}
+
+/**
+ * The notice's Reconnect button, from any surface: fetches the OAuth URL with
+ * the signed-in user's handle (the sign-in page asks for it when the profile
+ * can't be read) and opens it in a new tab. Granting the scope refreshes the
+ * server-side session, so the API key keeps working.
+ */
+async function handleScopeReconnect(): Promise<{ ok: boolean }> {
+  await setScopeReconnecting();
+  try {
+    let handle: string | undefined;
+    try {
+      handle = (await getMyProfile()).handle;
+    } catch {
+      // Sign-in page will prompt for the handle.
+    }
+    const params = new URLSearchParams();
+    if (handle) params.set("handle", handle);
+    const res = await fetch(
+      `${xrpcUrl("network.cosmik.server.initiateOAuth")}?${params}`,
+    );
+    if (!res.ok) throw new Error(`initiateOAuth returned ${res.status}`);
+    const body = (await res.json()) as { authUrl?: unknown };
+    if (typeof body.authUrl !== "string" || !body.authUrl) {
+      throw new Error("initiateOAuth response missing authUrl");
+    }
+    await browser.tabs.create({ url: body.authUrl });
+    // The recovery action has been taken — the notice's job is done
+    dismissScopeMissing();
+    return { ok: true };
+  } catch {
+    await setScopeReconnectFailed();
+    return { ok: false };
+  }
+}
+
 // --- Save all tabs in this window -----------------------------------------
 
 /** Opens the popup or side panel (per the user's preference) to show progress. */
@@ -274,8 +332,9 @@ async function openSurfaceForJob(windowId?: number): Promise<void> {
   // job still runs and notifies.
   try {
     await action.openPopup?.();
-  } catch {
-    // No focused window / not supported — ignore.
+  } catch (error) {
+    // No focused window / not supported — the in-page bar still explains
+    console.warn("[semble] couldn't open the popup:", error);
   }
 }
 
@@ -587,7 +646,7 @@ function sendToTabs(message: unknown, exceptTabId?: number): void {
  */
 async function handleAddAnnotation(
   message: AddAnnotationMessage,
-  sender: { url?: string; tab?: { id?: number } | null },
+  sender: { url?: string; tab?: { id?: number; windowId?: number } | null },
 ): Promise<AddAnnotationResponse> {
   if (!hasApiKey()) {
     notify("Sign in to Semble", "Add your API key to start annotating.");
@@ -620,6 +679,12 @@ async function handleAddAnnotation(
       cid: saved.annotationCid,
     };
   } catch (err) {
+    // The reconnect notice owns scope errors: the surface opens with it, and
+    // the in-page bar says "Reconnect needed" instead of "Couldn't save"
+    if (isScopeMissingError(err)) {
+      await surfaceScopeMissing(err, sender.tab?.windowId);
+      return { ok: false, scopeMissing: true };
+    }
     notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
     return { ok: false };
   }
@@ -632,7 +697,7 @@ async function handleAddAnnotation(
  * a subframe) the selected text is saved without context instead.
  */
 async function annotateSelectionFromMenu(
-  tab: { id?: number; url?: string } | undefined,
+  tab: { id?: number; url?: string; windowId?: number } | undefined,
   info: { frameId?: number; pageUrl?: string; selectionText?: string },
 ): Promise<void> {
   if (!requireApiKey()) return;
@@ -690,20 +755,26 @@ async function annotateSelectionFromMenu(
     broadcastAnnotationsChanged();
     notify("Annotation saved", exact);
   } catch (err) {
-    notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
+    if (isScopeMissingError(err)) await surfaceScopeMissing(err, tab?.windowId);
+    else notify("Couldn't save annotation", describeError(err) ?? "Please try again.");
   }
 }
 
 /** Undoes a just-saved annotation (the page itself stays in the library). */
 async function handleRemoveAnnotation(
   message: RemoveAnnotationMessage,
+  sender: { tab?: { windowId?: number } | null },
 ): Promise<AnnotationActionResponse> {
   try {
     await removeFromLibrary(message.cardId);
     broadcastAnnotationsChanged();
     return { ok: true };
   } catch (err) {
-    notify("Couldn't undo annotation", describeError(err) ?? "Please try again.");
+    if (isScopeMissingError(err)) {
+      await surfaceScopeMissing(err, sender.tab?.windowId);
+    } else {
+      notify("Couldn't undo annotation", describeError(err) ?? "Please try again.");
+    }
     return { ok: false };
   }
 }
@@ -711,6 +782,7 @@ async function handleRemoveAnnotation(
 /** Sets the note on a saved annotation card. */
 async function handleUpdateAnnotationNote(
   message: UpdateAnnotationNoteMessage,
+  sender: { tab?: { windowId?: number } | null },
 ): Promise<AnnotationActionResponse> {
   try {
     await updateAnnotationAssociations({
@@ -720,7 +792,11 @@ async function handleUpdateAnnotationNote(
     broadcastAnnotationsChanged();
     return { ok: true };
   } catch (err) {
-    notify("Couldn't save your note", describeError(err) ?? "Please try again.");
+    if (isScopeMissingError(err)) {
+      await surfaceScopeMissing(err, sender.tab?.windowId);
+    } else {
+      notify("Couldn't save your note", describeError(err) ?? "Please try again.");
+    }
     return { ok: false };
   }
 }
@@ -744,7 +820,7 @@ async function handlePageSavedStatus(
 /** Saves the annotated page itself (the note form's "also save" checkbox). */
 async function handleSavePage(
   message: SavePageMessage,
-  sender: { url?: string; tab?: { id?: number } | null },
+  sender: { url?: string; tab?: { id?: number; windowId?: number } | null },
 ): Promise<AnnotationActionResponse> {
   const url = sender.url ?? message.url;
   if (!hasApiKey() || !isSupportedUrl(url)) return { ok: false };
@@ -755,7 +831,11 @@ async function handleSavePage(
     broadcastAnnotationsChanged();
     return { ok: true };
   } catch (err) {
-    notify("Couldn't save page", describeError(err) ?? "Please try again.");
+    if (isScopeMissingError(err)) {
+      await surfaceScopeMissing(err, sender.tab?.windowId);
+    } else {
+      notify("Couldn't save page", describeError(err) ?? "Please try again.");
+    }
     return { ok: false };
   }
 }
@@ -849,11 +929,18 @@ export default defineBackground(() => {
       // driving the in-page annotation UI's state.
       return handleAddAnnotation(message as AddAnnotationMessage, sender);
     } else if (message?.type === REMOVE_ANNOTATION_MESSAGE) {
-      return handleRemoveAnnotation(message as RemoveAnnotationMessage);
+      return handleRemoveAnnotation(
+        message as RemoveAnnotationMessage,
+        sender,
+      );
     } else if (message?.type === UPDATE_ANNOTATION_NOTE_MESSAGE) {
       return handleUpdateAnnotationNote(
         message as UpdateAnnotationNoteMessage,
+        sender,
       );
+    } else if (message?.type === RECONNECT_FOR_SCOPE_MESSAGE) {
+      // The reconnect notice's button, from the page, popup, or side panel
+      return handleScopeReconnect();
     } else if (message?.type === PAGE_SAVED_STATUS_MESSAGE) {
       return handlePageSavedStatus(message as PageSavedStatusMessage, sender);
     } else if (message?.type === OPEN_PASSAGE_MESSAGE) {
@@ -907,7 +994,11 @@ export default defineBackground(() => {
         if (tab?.id != null) await evaluateTab(tab.id, tab.url);
         notify("Saved to Semble", url);
       } catch (err) {
-        notify("Couldn't save to Semble", describeError(err) ?? "Please try again.");
+        if (isScopeMissingError(err)) {
+          await surfaceScopeMissing(err, tab?.windowId);
+        } else {
+          notify("Couldn't save to Semble", describeError(err) ?? "Please try again.");
+        }
       }
     })();
   });

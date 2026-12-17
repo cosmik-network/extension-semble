@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
+import { storage } from "wxt/utils/storage";
 import { getMissingScope, isScopeMissingError } from "./errors";
-import { xrpcUrl } from "./semble";
 
 /** State of the reconnect notice; `null` while hidden. */
 export interface ScopeMissingNotice {
@@ -12,31 +12,53 @@ export interface ScopeMissingNotice {
   failed: boolean;
 }
 
+/** Asks the background to run the reconnect flow (any surface can send it). */
+export const RECONNECT_FOR_SCOPE_MESSAGE = "semble:reconnect-for-scope";
+
+/**
+ * The notice lives in storage, not memory: saves made by the background
+ * (every in-page annotation) must surface on the page, in the popup, and in
+ * the side panel — including a popup opened after the failure landed.
+ */
+const noticeStore = storage.defineItem<ScopeMissingNotice | null>(
+  "local:scopeMissingNotice",
+  { fallback: null },
+);
+
 let notice: ScopeMissingNotice | null = null;
 const listeners = new Set<() => void>();
 
-function setNotice(next: ScopeMissingNotice | null) {
+function setLocal(next: ScopeMissingNotice | null): void {
   notice = next;
   for (const listener of listeners) listener();
 }
 
+// Mirror storage into memory: useSyncExternalStore needs a synchronous
+// snapshot, and the write may have come from another context.
+void noticeStore.getValue().then((value) => setLocal(value ?? null));
+noticeStore.watch((value) => setLocal(value ?? null));
+
 /**
- * Records a PDS_SCOPE_MISSING rejection so the notice renders on the open
- * surface (popup or side panel). Deduped: any number of failing requests
- * surface as one notice holding the most recent scope.
+ * Records a PDS_SCOPE_MISSING rejection so the notice renders on every
+ * surface (page banner, popup, side panel). Deduped: any number of failing
+ * requests surface as one notice holding the most recent scope. Resolves
+ * true when this call newly showed it, so the background can open a surface
+ * only for the first failure.
  */
-export function noteScopeMissingError(error: unknown): void {
-  if (!isScopeMissingError(error)) return;
-  setNotice({
+export async function noteScopeMissingError(error: unknown): Promise<boolean> {
+  if (!isScopeMissingError(error)) return false;
+  const wasShown = (await noticeStore.getValue()) != null;
+  await noticeStore.setValue({
     scope: getMissingScope(error),
     reconnecting: false,
     failed: false,
   });
+  return !wasShown;
 }
 
 /** Hides the notice (close button). A later failure brings it back. */
 export function dismissScopeMissing(): void {
-  setNotice(null);
+  void noticeStore.setValue(null);
 }
 
 /** Subscribes to notice changes. Returns an unsubscribe function. */
@@ -49,33 +71,31 @@ export function getScopeMissingSnapshot(): ScopeMissingNotice | null {
   return notice;
 }
 
+/** Patches the stored notice, keeping whatever scope it carries. */
+async function patchNotice(patch: Partial<ScopeMissingNotice>): Promise<void> {
+  const current = await noticeStore.getValue();
+  if (!current) return; // dismissed meanwhile: leave it hidden
+  await noticeStore.setValue({ ...current, ...patch });
+}
+
+/** Marks the stored notice as reconnecting (the background, before its work). */
+export async function setScopeReconnecting(): Promise<void> {
+  await patchNotice({ reconnecting: true, failed: false });
+}
+
+/** Marks the stored notice's reconnection as failed; it stays actionable. */
+export async function setScopeReconnectFailed(): Promise<void> {
+  await patchNotice({ reconnecting: false, failed: true });
+}
+
 /**
- * Starts the OAuth flow directly with the signed-in user's handle, skipping
- * the sign-in page's handle form. The initiateOAuth endpoint isn't exposed by
- * the SDK, so it's called directly. The returned authUrl opens in a new tab
- * (which also closes the popup); granting the scope refreshes the server-side
- * session, so the API key keeps working.
+ * Starts the reconnect flow by asking the background, which resolves the
+ * signed-in handle, fetches the OAuth URL (the page's origin can't call the
+ * API), and opens it in a new tab. The notice's own state (spinner, failure)
+ * comes back through storage, so every surface stays in sync.
  */
-export async function reconnectToGrantMissingScope(
-  handle: string | undefined,
-): Promise<void> {
-  setNotice({ ...notice, reconnecting: true, failed: false });
-  try {
-    const params = new URLSearchParams();
-    if (handle) params.set("handle", handle);
-    const res = await fetch(
-      `${xrpcUrl("network.cosmik.server.initiateOAuth")}?${params}`,
-    );
-    if (!res.ok) throw new Error(`initiateOAuth returned ${res.status}`);
-    const body = (await res.json()) as { authUrl?: unknown };
-    if (typeof body.authUrl !== "string" || !body.authUrl) {
-      throw new Error("initiateOAuth response missing authUrl");
-    }
-    await browser.tabs.create({ url: body.authUrl });
-    // The recovery action has been taken — same as the webapp, where
-    // navigating away unmounts the notification.
-    setNotice(null);
-  } catch {
-    setNotice({ ...notice, reconnecting: false, failed: true });
-  }
+export function requestScopeReconnect(): void {
+  browser.runtime
+    .sendMessage({ type: RECONNECT_FOR_SCOPE_MESSAGE })
+    .catch(() => void setScopeReconnectFailed());
 }

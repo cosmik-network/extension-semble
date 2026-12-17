@@ -40,7 +40,9 @@ export interface AddAnnotationMessage {
 
 export type AddAnnotationResponse =
   | { ok: true; cardId: string; cid: string }
-  | { ok: false };
+  /** `scopeMissing`: the save was rejected with PDS_SCOPE_MISSING, and the
+   *  extension surface was opened with the reconnect notice. */
+  | { ok: false; scopeMissing?: boolean };
 
 /** Payload for {@link REMOVE_ANNOTATION_MESSAGE}. */
 export interface RemoveAnnotationMessage {

@@ -89,6 +89,7 @@ function PassagePopover(props: { passage: Passage }) {
             cid={session.savedCid}
             isSaved={!!session.savedCardId}
             hasFailed={session.hasFailed}
+            reconnectNeeded={session.scopeMissing}
             isUndoing={session.isUndoing}
             onAddNote={() => setStage("note")}
             onUndo={undo}

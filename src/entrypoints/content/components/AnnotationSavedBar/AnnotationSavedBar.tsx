@@ -17,6 +17,8 @@ interface Props {
   isSaved: boolean;
   /** The save didn't land; shown until the bar dismisses. */
   hasFailed: boolean;
+  /** hasFailed because the PDS lacked a scope; the extension opened to reconnect. */
+  reconnectNeeded?: boolean;
   isUndoing: boolean;
   onAddNote: () => void;
   onUndo: () => void;
@@ -65,9 +67,11 @@ export function AnnotationSavedBar(props: Props) {
         <Text size="sm" fw={600}>
           {props.isSaved
             ? "Saved"
-            : props.hasFailed
-              ? "Couldn't save"
-              : "Saving…"}
+            : props.reconnectNeeded
+              ? "Reconnect needed"
+              : props.hasFailed
+                ? "Couldn't save"
+                : "Saving…"}
         </Text>
       </Group>
       <Divider orientation="vertical" my={8} mx={4} />
