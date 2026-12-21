@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { BsCheck, BsExclamation } from "react-icons/bs";
 import { FaBluesky, FaRegNoteSticky } from "react-icons/fa6";
 import { LuUndo2 } from "react-icons/lu";
-import { blueskyShareHref } from "../../lib/blueskyShareHref";
+import { blueskyShareHref } from "../../../../lib/blueskyShareHref";
 import { BUTTON_RADIUS } from "../SelectionToolbar";
 import classes from "./AnnotationSavedBar.module.css";
 

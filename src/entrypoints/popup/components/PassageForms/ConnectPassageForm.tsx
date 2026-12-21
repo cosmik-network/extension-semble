@@ -8,7 +8,10 @@ import {
 } from "@mantine/core";
 import { useState } from "react";
 import { BiSolidChevronDown } from "react-icons/bi";
-import type { AnnotationPassage } from "../../../../lib/annotations";
+import {
+  passageQuote,
+  type AnnotationPassage,
+} from "../../../../lib/annotations";
 import type {
   ConnectionEndpoint,
   ConnectionType,
@@ -19,14 +22,13 @@ import {
   useCreateConnection,
 } from "../../../../lib/mutations";
 import { useAnnotationLibraryStatus } from "../../../../lib/queries";
-import { ConnectionTypeSelector } from "../../../popup/components/ConnectionComposer/ConnectionTypeSelector";
+import { ConnectionTypeSelector } from "../ConnectionComposer/ConnectionTypeSelector";
 import {
   TargetPicker,
   type SelectedTarget,
-} from "../../../popup/components/ConnectionComposer/TargetPicker";
-import { CONNECTION_TYPE_CONFIG } from "../../../popup/components/ConnectionItem/connectionTypeConfig";
-import { NoteEditor } from "../../../popup/components/NoteEditor";
-import { passageQuote } from "../../lib/annotationGroups";
+} from "../ConnectionComposer/TargetPicker";
+import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem/connectionTypeConfig";
+import { NoteEditor } from "../NoteEditor";
 import { ConnectSource } from "./PassageSource";
 
 interface Props {

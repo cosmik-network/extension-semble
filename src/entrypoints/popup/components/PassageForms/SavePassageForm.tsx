@@ -1,8 +1,9 @@
 import { Alert, Button, Group, Skeleton, Stack } from "@mantine/core";
 import { useState } from "react";
-import type {
-  AnnotationLibraryStatus,
-  AnnotationPassage,
+import {
+  passageQuote,
+  type AnnotationLibraryStatus,
+  type AnnotationPassage,
 } from "../../../../lib/annotations";
 import { describeError } from "../../../../lib/errors";
 import type { CollectionSummary } from "../../../../lib/library";
@@ -15,9 +16,8 @@ import {
   useAnnotationLibraryStatus,
   useMyCollections,
 } from "../../../../lib/queries";
-import { CollectionPicker } from "../../../popup/components/CollectionPicker";
-import { NoteEditor } from "../../../popup/components/NoteEditor";
-import { passageQuote } from "../../lib/annotationGroups";
+import { CollectionPicker } from "../CollectionPicker";
+import { NoteEditor } from "../NoteEditor";
 import { SaveSource } from "./PassageSource";
 
 interface Props {

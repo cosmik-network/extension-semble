@@ -27,9 +27,6 @@ export interface AnnotationGroup {
   count: number;
 }
 
-export const passageQuote = (passage: AnnotationPassage) =>
-  passage.selectors.find((s) => s.type === "TextQuoteSelector")?.exact ?? "";
-
 /**
  * `myCards` maps each passage the viewer annotated (by cid) to their card:
  * a passage's own card list is a capped preview, which can leave theirs out.

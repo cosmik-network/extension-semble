@@ -107,6 +107,13 @@ export async function getMyProfile(): Promise<MyProfile> {
   return toMyProfile(await unwrap(getClient().users.myProfile()));
 }
 
+/** `identifier` is a user id (DID) or handle. */
+export async function getUserProfile(identifier: string): Promise<MyProfile> {
+  return toMyProfile(
+    await unwrap(getClient().users.userProfile({ query: { identifier } })),
+  );
+}
+
 /**
  * Validates a candidate API key by fetching the profile with a throwaway
  * client, and persists it only if the call succeeds. Throws (without saving)

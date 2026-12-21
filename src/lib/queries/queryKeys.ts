@@ -1,4 +1,8 @@
-import type { AnnotationSortField, SortOrder } from "../annotations";
+import type {
+  AnnotationConnectionDirection,
+  AnnotationSortField,
+  SortOrder,
+} from "../annotations";
 import type { CollectionAccessType, UrlType } from "../library";
 
 /**
@@ -8,6 +12,7 @@ import type { CollectionAccessType, UrlType } from "../library";
  */
 export const queryKeys = {
   profile: ["profile"] as const,
+  userProfile: (id: string) => ["userProfile", id] as const,
   collections: {
     all: ["collections"] as const,
     my: ["collections", "my"] as const,
@@ -90,7 +95,10 @@ export const queryKeys = {
       ["annotations", "savers", url, exact] as const,
     collections: (url: string, exact: string) =>
       ["annotations", "collections", url, exact] as const,
-    connections: (url: string, exact: string) =>
-      ["annotations", "connections", url, exact] as const,
+    connections: (
+      url: string,
+      exact: string,
+      direction: AnnotationConnectionDirection,
+    ) => ["annotations", "connections", url, exact, direction] as const,
   },
 };

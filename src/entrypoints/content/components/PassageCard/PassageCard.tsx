@@ -1,11 +1,18 @@
-import { Box, CloseButton, Stack, Text } from "@mantine/core";
+import { Box, CloseButton, Divider, Stack, Text } from "@mantine/core";
 import { useState } from "react";
-import type { AnnotationPassage } from "../../../../lib/annotations";
+import {
+  passageQuote,
+  type AnnotationPassage,
+} from "../../../../lib/annotations";
+import { useAnnotationLibraryStatus } from "../../../../lib/queries";
+import {
+  ConnectPassageForm,
+  PassageNoteForm,
+  SavePassageForm,
+} from "../../../popup/components/PassageForms";
 import type { AnnotationGroup } from "../../lib/annotationGroups";
-import { ConnectPassageForm } from "./ConnectPassageForm";
-import { MergedPassageFeed } from "./MergedPassageFeed";
-import { PassageDetails } from "./PassageDetails";
-import { SavePassageForm } from "./SavePassageForm";
+import { PassageActionBar } from "./PassageActionBar";
+import { PassageSwitcher } from "./PassageSwitcher";
 
 /**
  * Tall enough for the save form's collection list, short of most screens,
@@ -18,55 +25,80 @@ interface Props {
   onClose: () => void;
 }
 
-type Action = { kind: "save" | "connect"; passage: AnnotationPassage };
+type ActionKind = "save" | "connect" | "note";
 
-/**
- * A stroke's card: a close button floating over the top-right corner (a click
- * outside closes it too, but nothing says so) over one passage's annotation
- * card, or every passage of a merged stroke. Saving or connecting a passage
- * takes the whole card, as the web app's modal and drawer do; Cancel or done
- * comes back.
- */
+/** A stroke's actions, with a switcher where several passages overlap. */
 export function PassageCard(props: Props) {
-  const [action, setAction] = useState<Action | null>(null);
-  const [only, ...rest] = props.group.passages;
-  const back = () => setAction(null);
+  const passages = props.group.passages;
+  const [index, setIndex] = useState(0);
+  const [action, setAction] = useState<{
+    kind: ActionKind;
+    passage: AnnotationPassage;
+  } | null>(null);
+  const item = passages[index] ?? passages[0];
 
-  const handlers = (passage: AnnotationPassage) => ({
-    onSave: () => setAction({ kind: "save", passage }),
-    onConnect: () => setAction({ kind: "connect", passage }),
-  });
-
-  let title;
-  let body;
-  if (action?.kind === "save") {
-    title = (
-      <Text fw={600} fz="sm" c="bright">
-        Save annotation
-      </Text>
+  if (action) {
+    return (
+      <PassageForm
+        kind={action.kind}
+        passage={action.passage}
+        onDone={() => setAction(null)}
+        onClose={props.onClose}
+      />
     );
-    body = <SavePassageForm passage={action.passage} onClose={back} />;
-  } else if (action?.kind === "connect") {
-    title = (
-      <Text fw={600} fz="sm" c="bright">
-        New connection
-      </Text>
-    );
-    body = <ConnectPassageForm passage={action.passage} onClose={back} />;
-  } else {
-    body =
-      only && rest.length === 0 ? (
-        <PassageDetails passage={only.passage} {...handlers(only.passage)} />
-      ) : (
-        <MergedPassageFeed group={props.group} handlers={handlers} />
-      );
   }
+  if (!item) return null;
+
+  const start = (kind: ActionKind) => () =>
+    setAction({ kind, passage: item.passage });
 
   return (
-    // The wrapper stays unscrolled so the close button floats over the card's
-    // corner even when the content scrolls. The inner box scrolls down only:
-    // wide rows (the collection scope pills) scroll themselves instead of
-    // widening the card
+    <Box p={4}>
+      {passages.length > 1 && (
+        <>
+          <PassageSwitcher
+            item={item}
+            index={passages.indexOf(item)}
+            total={passages.length}
+            onStep={(delta) =>
+              setIndex(
+                (passages.indexOf(item) + delta + passages.length) %
+                  passages.length,
+              )
+            }
+          />
+          <Divider mx={-4} my={4} />
+        </>
+      )}
+      <PassageActionBar
+        key={item.passage.cid}
+        passage={item.passage}
+        onSave={start("save")}
+        onConnect={start("connect")}
+        onNote={start("note")}
+      />
+    </Box>
+  );
+}
+
+function PassageForm(props: {
+  kind: ActionKind;
+  passage: AnnotationPassage;
+  /** Saved or cancelled: back to the bar */
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const { kind, passage, onDone } = props;
+  const card = useAnnotationLibraryStatus(passage.url, passageQuote(passage))
+    .data?.card;
+  const title = {
+    save: card ? "Update annotation" : "Save annotation",
+    connect: "New connection",
+    note: card?.note ? "Edit note" : "Add a note",
+  }[kind];
+
+  return (
+    // Only the inner box scrolls, so the close button stays in the corner
     <Box w={340} pos="relative">
       <CloseButton
         size="sm"
@@ -74,18 +106,32 @@ export function PassageCard(props: Props) {
         aria-label="Close"
         onClick={props.onClose}
         pos="absolute"
-        top={0}
-        right={0}
-        style={{ zIndex: 1 }}
+        top={8}
+        right={8}
+        style={{ zIndex: 2 }}
       />
       <Box
         mah={MAX_HEIGHT}
         p="sm"
         style={{ overflowY: "auto", overscrollBehavior: "contain" }}
       >
-        <Stack gap={action ? "sm" : "xs"}>
-          {title}
-          {body}
+        <Stack gap="sm">
+          <Text fw={600} fz="sm" c="bright">
+            {title}
+          </Text>
+          {kind === "save" && (
+            <SavePassageForm passage={passage} onClose={onDone} />
+          )}
+          {kind === "connect" && (
+            <ConnectPassageForm passage={passage} onClose={onDone} />
+          )}
+          {kind === "note" && (
+            <PassageNoteForm
+              passage={passage}
+              card={card && { id: card.id, note: card.note }}
+              onClose={onDone}
+            />
+          )}
         </Stack>
       </Box>
     </Box>

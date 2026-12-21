@@ -1,4 +1,4 @@
-import { sembleAnnotationUrl } from "../../../lib/sembleWeb";
+import { sembleAnnotationUrl } from "./sembleWeb";
 
 // Bluesky caps a post at 300 graphemes
 const MAX_POST_LENGTH = 300;

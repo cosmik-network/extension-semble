@@ -108,12 +108,12 @@ export interface ShowPassageMessage {
 
 /**
  * Sent by a page when a highlight is clicked. The background opens the side
- * panel, which scrolls to that passage's card.
+ * panel (or popup) on its passage, or on a list of them where several overlap.
  */
 export const OPEN_PASSAGE_MESSAGE = "semble:open-passage";
 
 /** Payload for {@link OPEN_PASSAGE_MESSAGE}. */
 export interface OpenPassageMessage {
   type: typeof OPEN_PASSAGE_MESSAGE;
-  cid: string;
+  cids: string[];
 }

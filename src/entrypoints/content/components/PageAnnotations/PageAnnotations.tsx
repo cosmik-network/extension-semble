@@ -41,8 +41,37 @@ const Z_INDEX = 200;
 const OPEN_DELAY_MS = 300;
 /** Grace for the pointer to cross from the stroke to its card. */
 const CLOSE_DELAY_MS = 250;
-/** How long a stroke jumped to from the rail stays lit. */
+/** How long a stroke jumped to from the rail or the panel stays lit. */
 const FLASH_MS = 1200;
+/** No scroll within this long of a jump: already in place. */
+const SCROLL_START_MS = 150;
+const SCROLL_SETTLE_MS = 120;
+const MAX_SCROLL_WAIT_MS = 2000;
+
+/** Runs `done` once scrolling stops, or never starts. Returns a cancel. */
+function afterScroll(done: () => void): () => void {
+  const finish = () => {
+    cancel();
+    done();
+  };
+  let settle = window.setTimeout(finish, SCROLL_START_MS);
+  const cap = window.setTimeout(finish, MAX_SCROLL_WAIT_MS);
+  const onScroll = () => {
+    clearTimeout(settle);
+    settle = window.setTimeout(finish, SCROLL_SETTLE_MS);
+  };
+  const cancel = () => {
+    clearTimeout(settle);
+    clearTimeout(cap);
+    document.removeEventListener("scroll", onScroll, { capture: true });
+  };
+  // Capture sees inner panes scroll too
+  document.addEventListener("scroll", onScroll, {
+    capture: true,
+    passive: true,
+  });
+  return cancel;
+}
 
 /** Where a stroke was hit: its id, and which of its lines. */
 interface Hit {
@@ -97,8 +126,8 @@ const isOnLink = (target: EventTarget | null) =>
  * Everyone's annotations on the page, as in the web app's reader: a low
  * marker stroke on each passage (yellow where you're one of the annotators,
  * blue where only others are), overlaps merged into one stroke, and a rail
- * marking where they are. Hovering a stroke opens its card after
- * {@link OPEN_DELAY_MS}; clicking one opens it at once and keeps it open.
+ * marking where they are. Hovering a stroke opens its actions after
+ * {@link OPEN_DELAY_MS}; clicking one opens it in the side panel or popup.
  */
 export function PageAnnotations(props: { host: HTMLElement }) {
   const url = useSyncExternalStore(subscribePageUrl, getPageUrl);
@@ -251,13 +280,13 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     cancelOpen();
     cancelClose();
     setCard(null);
-    // The side panel shows the passage's notes, saves and connections
-    const cid = strokes.find((stroke) => stroke.group.id === hit.id)?.group
-      .passages[0]?.passage.cid;
-    if (cid) {
-      const message: OpenPassageMessage = { type: OPEN_PASSAGE_MESSAGE, cid };
-      void browser.runtime.sendMessage(message).catch(() => {});
-    }
+    const group = strokes.find((stroke) => stroke.group.id === hit.id)?.group;
+    if (!group) return;
+    const message: OpenPassageMessage = {
+      type: OPEN_PASSAGE_MESSAGE,
+      cids: group.passages.map((item) => item.passage.cid),
+    };
+    void browser.runtime.sendMessage(message).catch(() => {});
   });
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -314,7 +343,14 @@ export function PageAnnotations(props: { host: HTMLElement }) {
   // -- The rail -------------------------------------------------------------
 
   const flashTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => clearTimeout(flashTimer.current), []);
+  const cancelScrollWait = useRef<(() => void) | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(flashTimer.current);
+      cancelScrollWait.current?.();
+    },
+    [],
+  );
 
   const jumpTo = (id: string, openCard = true) => {
     const stroke = strokes.find((s) => s.group.id === id);
@@ -335,9 +371,14 @@ export function PageAnnotations(props: { host: HTMLElement }) {
     cancelOpen();
     cancelClose();
     if (openCard) setCard({ id, line: 0, isEngaged: true });
-    setFlashId(id);
+    // A long scroll can outlast the flash
     clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    cancelScrollWait.current?.();
+    setFlashId(null);
+    cancelScrollWait.current = afterScroll(() => {
+      setFlashId(id);
+      flashTimer.current = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    });
   };
 
   // The side panel's card was clicked: scroll to the passage and flash it,

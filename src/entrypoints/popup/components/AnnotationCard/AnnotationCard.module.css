@@ -1,19 +1,11 @@
 /* Hover feedback has no Mantine prop equivalent — CSS only for this.
    Same tint as the Related and Connections cards. */
 .root {
-  position: relative;
-  cursor: pointer;
-  transition:
-    background-color 100ms ease,
-    border-color 100ms ease;
+  transition: background-color 100ms ease;
 
-  &:hover {
-    background-color: var(--mantine-color-gray-light);
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--mantine-color-gray-light);
+    }
   }
-}
-
-/* Lit when a click on the page's highlight brings the reader to this card */
-.root[data-flash] {
-  background-color: var(--mantine-color-yellow-light);
-  border-color: var(--mantine-color-yellow-filled);
 }

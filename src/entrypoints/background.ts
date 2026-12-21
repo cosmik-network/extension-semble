@@ -261,10 +261,14 @@ async function handleOpenPassage(
       currentOpenMode === "sidepanel" && canUseSidePanel()
         ? openSidePanel(sender.tab?.windowId)
         : action.openPopup();
-    await passageFocusStore().setValue({ cid: message.cid, at: Date.now() });
+    await passageFocusStore().setValue({
+      cids: message.cids,
+      at: Date.now(),
+    });
     await opened;
   } catch {
-    await browser.tabs.create({ url: sembleAnnotationUrl(message.cid) });
+    const [cid] = message.cids;
+    if (cid) await browser.tabs.create({ url: sembleAnnotationUrl(cid) });
   }
 }
 

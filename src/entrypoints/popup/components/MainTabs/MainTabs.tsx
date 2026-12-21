@@ -113,7 +113,7 @@ export function MainTabs(props: MainTabsProps) {
           <AnnotationsTab
             url={props.url}
             active={activeTab === "annotations"}
-            focusCid={props.passageFocus?.cid}
+            focusCids={props.passageFocus?.cids}
             focusAt={focusedAt}
           />
         </Tabs.Panel>

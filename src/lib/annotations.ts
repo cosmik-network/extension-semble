@@ -232,6 +232,9 @@ export interface AnnotationPassage {
   cards: AnnotationCardSummary[];
 }
 
+export const passageQuote = (passage: Pick<AnnotationPassage, "selectors">) =>
+  passage.selectors.find((s) => s.type === "TextQuoteSelector")?.exact ?? "";
+
 export interface AnnotationsPage {
   annotations: AnnotationPassage[];
   page: number;
@@ -528,6 +531,9 @@ export interface AnnotationConnection {
   createdAt: string;
 }
 
+/** From the passage's side: forward is out of it, backward is into it. */
+export type AnnotationConnectionDirection = "forward" | "backward" | "both";
+
 export interface AnnotationConnectionsPage {
   connections: AnnotationConnection[];
   page: number;
@@ -562,8 +568,8 @@ export async function listConnectionsForAnnotation(
   page = 1,
   limit = 20,
   filters?: {
-    /** Direction from the annotation card's perspective (default: both). */
-    direction?: "forward" | "backward" | "both";
+    /** Default: both, which doesn't say which way each one goes. */
+    direction?: AnnotationConnectionDirection;
     connectionTypes?: string[];
   },
 ): Promise<AnnotationConnectionsPage> {

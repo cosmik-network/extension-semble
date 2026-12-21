@@ -1,91 +1,75 @@
-import type { MouseEvent } from "react";
-import { ActionIcon, Card, Group, Stack, Tooltip } from "@mantine/core";
-import { LuExternalLink } from "react-icons/lu";
-import { browser } from "wxt/browser";
+import { Avatar, Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import {
-  SHOW_PASSAGE_MESSAGE,
-  type ShowPassageMessage,
-} from "../../../../lib/annotationFlow";
-import type { AnnotationPassage as Passage } from "../../../../lib/annotations";
-import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
-import { AnnotationNotes } from "./AnnotationNotes";
+  passageQuote,
+  type AnnotationPassage as Passage,
+} from "../../../../lib/annotations";
+import { useAnnotators } from "../../../../lib/queries";
+import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "./AnnotationPassage";
 import classes from "./AnnotationCard.module.css";
 
-/**
- * An annotated passage on the current page, like the web app's annotation
- * card without its action row (as with the Related tab's cards): the
- * highlighted quote and its notes, which stay open since nothing toggles
- * them. A click on the card shows the passage in the article; an icon opens it on Semble. The web card's source row is
- * left out too — every passage here is on this page.
- */
-export function AnnotationCard(props: {
+interface Props {
   annotation: Passage;
-  /** Lit briefly, when a page click brought the reader here */
-  flash?: boolean;
-}) {
-  // A click on the card itself (not a link, button or selected text) takes the
-  // article to this passage
-  const showInArticle = (event: MouseEvent<HTMLElement>) => {
-    if ((event.target as Element).closest("a, button")) return;
-    if (window.getSelection()?.toString()) return;
-    const message: ShowPassageMessage = {
-      type: SHOW_PASSAGE_MESSAGE,
-      cid: props.annotation.cid,
-    };
-    void browser.tabs
-      .query({ active: true, currentWindow: true })
-      .then(([tab]) => tab?.id && browser.tabs.sendMessage(tab.id, message))
-      .catch(() => {});
-  };
+  myId?: string;
+  isMine: boolean;
+  /** Takes focus as it mounts, scrolling the list back to where it was */
+  autoFocus?: boolean;
+  onOpen: () => void;
+}
 
-  const quote =
-    props.annotation.selectors.find(
-      (selector) => selector.type === "TextQuoteSelector",
-    )?.exact ?? "";
-  const notes = props.annotation.cards.filter((card) => card.note);
+/** An annotated passage as a row in the page's list. */
+export function AnnotationCard(props: Props) {
+  const { people, label } = useAnnotators(props.annotation, {
+    myId: props.myId,
+    isMine: props.isMine,
+  });
+  const quote = passageQuote(props.annotation);
+  // Undercounts past the preview's cap, which lists notes first
+  const noteCount = props.annotation.cards.filter((card) => card.note).length;
+  const count = props.annotation.libraryCount;
   if (!quote) return null;
 
   return (
-    <Card
-      component="article"
-      withBorder
-      radius="lg"
+    <UnstyledButton
+      display="block"
+      w="100%"
       p="sm"
+      bd="1px solid var(--mantine-color-default-border)"
+      bdrs="lg"
       className={classes.root}
-      onClick={showInArticle}
-      data-passage-cid={props.annotation.cid}
-      data-flash={props.flash || undefined}
+      autoFocus={props.autoFocus}
+      onClick={props.onOpen}
     >
-      <Stack gap="xs">
-        <Group align="flex-start" wrap="nowrap" gap="xs">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <AnnotationPassage quote={quote} />
-          </div>
-          <Tooltip label="Open in Semble" withArrow>
-            <ActionIcon
-              component="a"
-              href={sembleAnnotationUrl(props.annotation.cid)}
-              target="_blank"
-              rel="noreferrer"
-              variant="subtle"
-              color="gray"
-              size="sm"
-              aria-label="Open in Semble"
-            >
-              <LuExternalLink size={14} />
-            </ActionIcon>
-          </Tooltip>
+      <Stack gap={8}>
+        <AnnotationPassage
+          quote={quote}
+          lineClamp={3}
+          color={props.isMine ? "yellow" : "blue"}
+        />
+        <Group gap={6} wrap="nowrap" mih={24}>
+          {people.length > 0 && (
+            <Avatar.Group spacing={8}>
+              {people.map((user) => (
+                <Avatar
+                  key={user.id}
+                  src={user.avatarUrl?.replace("avatar", "avatar_thumbnail")}
+                  name={user.name || user.handle}
+                  alt=""
+                  size={24}
+                />
+              ))}
+            </Avatar.Group>
+          )}
+          <Text fz="xs" c="dimmed" lineClamp={1}>
+            {label || `${count} ${pluralize(count, "annotation")}`}
+          </Text>
+          {noteCount > 0 && (
+            <Text fz="xs" c="dimmed" flex="none">
+              · {noteCount} {pluralize(noteCount, "note")}
+            </Text>
+          )}
         </Group>
-        {notes.length > 0 && (
-          <AnnotationNotes
-            url={props.annotation.url}
-            quote={quote}
-            cid={props.annotation.cid}
-            previewNotes={notes}
-          />
-        )}
       </Stack>
-    </Card>
+    </UnstyledButton>
   );
 }

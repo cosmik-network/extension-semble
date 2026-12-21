@@ -1,8 +1,9 @@
 import { storage } from "wxt/utils/storage";
 
-/** The passage the side panel should show: set when a highlight is clicked. */
+/** What the side panel should show: set when a highlight is clicked. */
 export interface PassageFocus {
-  cid: string;
+  /** The highlight's passages: several where overlapping ones merged */
+  cids: string[];
   /** When the click happened. A focus this old is ignored. */
   at: number;
 }

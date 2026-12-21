@@ -1,0 +1,38 @@
+/* Column-reverse puts the control, which Mantine renders first, under the text */
+.root {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Mantine reserves room below the text for an absolute control */
+.root[data-has-spoiler] {
+  margin-bottom: 0;
+}
+
+.content {
+  align-self: stretch;
+}
+
+/* Fades the last visible line while the text is clamped */
+.root:has(.control[aria-expanded="false"]) .content {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 1lh),
+    rgb(0 0 0 / 0.15)
+  );
+}
+
+/* Set through Text's variables: its own font-size rule loads after this
+   module and would otherwise win, leaving the control at md */
+.control {
+  --text-fz: var(--mantine-font-size-xs);
+  --text-lh: var(--mantine-line-height-xs);
+}
+
+/* Back in the flow (Mantine hangs it absolutely below the text, into the
+   card's gap). Doubled up to outrank Mantine's rule, which loads later. */
+.root .control {
+  position: static;
+}

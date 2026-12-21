@@ -1,7 +1,13 @@
 import { Group, Stack } from "@mantine/core";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { FiEdit3 } from "react-icons/fi";
-import { useAnnotationsForUrl, useMyProfile } from "../../../../lib/queries";
+import { browser } from "wxt/browser";
+import {
+  SHOW_PASSAGE_MESSAGE,
+  type ShowPassageMessage,
+} from "../../../../lib/annotationFlow";
+import type { AnnotationPassage } from "../../../../lib/annotations";
+import { useMyProfile, usePageAnnotations } from "../../../../lib/queries";
 import {
   AnnotationSort,
   ANNOTATION_SORTS,
@@ -11,67 +17,153 @@ import {
   AnnotationAuthorFilter,
   type AnnotationAuthorScope,
 } from "../AnnotationAuthorFilter";
+import { AnnotationDetails, PanelView } from "../AnnotationDetails";
 import { InfiniteList } from "../InfiniteList";
 import { AnnotationCard } from "../AnnotationCard";
 import { ErrorBoundary } from "../ErrorBoundary";
 
+/** Scrolls the page to the passage and flashes it, if it's found there. */
+function showOnPage(cid: string) {
+  const message: ShowPassageMessage = { type: SHOW_PASSAGE_MESSAGE, cid };
+  void browser.tabs
+    .query({ active: true, currentWindow: true })
+    .then(([tab]) => tab?.id && browser.tabs.sendMessage(tab.id, message))
+    .catch(() => {
+      // No content script there: annotations are off, or the site is blocked
+    });
+}
+
+function sortPassages(passages: AnnotationPassage[], key: AnnotationSortKey) {
+  const { sortBy, sortOrder } = ANNOTATION_SORTS.find(
+    (option) => option.key === key,
+  )!;
+  const direction = sortOrder === "asc" ? 1 : -1;
+  return [...passages].sort((a, b) => {
+    const order =
+      sortBy === "libraryCount"
+        ? a.libraryCount - b.libraryCount
+        : Date.parse(a[sortBy]) - Date.parse(b[sortBy]);
+    return order * direction;
+  });
+}
+
+interface View {
+  /** A clicked highlight's overlapping passages */
+  groupCids: string[] | null;
+  openCid: string | null;
+}
+
 /**
- * Infinite list of annotated passages on the current page — one entry per
- * unique passage, not per card. Fetches lazily the first time its tab becomes
- * active, then loads further pages as the list is scrolled. A toolbar filters
- * by author (everyone, or just the signed-in user) and sorts by the endpoint's
- * fields; each combination caches separately, so switching back is instant.
+ * The page's annotated passages, or one of them. All are fetched at once, so
+ * a clicked highlight is always found; filtering and sorting happen here.
  */
 export function AnnotationsTab(props: {
   url: string;
   active: boolean;
-  /** A passage to scroll to and light up, asked for at `focusAt` */
-  focusCid?: string;
+  /** A clicked highlight's passages, to open on */
+  focusCids?: string[];
+  /** When it was clicked: the same one can be clicked twice */
   focusAt?: number;
 }) {
   const [sort, setSort] = useState<AnnotationSortKey>("newest");
-  const [author, setAuthor] = useState<AnnotationAuthorScope>("everyone");
-  const myId = useMyProfile().data?.id;
-  const { sortBy, sortOrder } = ANNOTATION_SORTS.find(
-    (option) => option.key === sort,
-  )!;
-  const mine = author === "mine" && !!myId;
-  const query = useAnnotationsForUrl(props.url, {
-    enabled: props.active,
-    sortBy,
-    sortOrder,
-    authorIds: mine ? [myId] : undefined,
-  });
-  // An unfiltered empty page has nothing to filter or order; a filtered one
-  // keeps the toolbar so the user can switch back to everyone.
-  // A page click on a highlight: show everyone's annotations, then scroll to
-  // the passage once its card is in the list
-  const [flashCid, setFlashCid] = useState<string | null>(null);
-  const handledAt = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (props.focusAt !== undefined) setAuthor("everyone");
-  }, [props.focusAt]);
-  const loaded = query.data?.pages.length;
-  useEffect(() => {
-    if (!props.focusCid || props.focusAt === handledAt.current) return;
-    if (!props.active || author !== "everyone") return;
-    const card = [
-      ...document.querySelectorAll<HTMLElement>("[data-passage-cid]"),
-    ].find((element) => element.dataset.passageCid === props.focusCid);
-    if (!card) return;
-    handledAt.current = props.focusAt;
-    card.scrollIntoView({ block: "center", behavior: "smooth" });
-    setFlashCid(props.focusCid);
-    const timeout = window.setTimeout(() => setFlashCid(null), 1800);
-    return () => clearTimeout(timeout);
-  }, [props.focusCid, props.focusAt, props.active, author, loaded]);
+  const [author, setAuthor] = useState<AnnotationAuthorScope>("all");
+  const [view, setView] = useState<View>({ groupCids: null, openCid: null });
+  // Focused when the list comes back
+  const [lastCid, setLastCid] = useState<string | null>(null);
 
-  const isEmpty = query.data?.pages[0]?.annotations.length === 0;
-  const showToolbar = !isEmpty || mine;
+  const myId = useMyProfile().data?.id;
+  const all = usePageAnnotations(props.url, { enabled: props.active });
+  const mine = usePageAnnotations(props.url, {
+    authorId: myId,
+    enabled: props.active && !!myId,
+  });
+
+  const { focusCids, focusAt } = props;
+  const [handledFocusAt, setHandledFocusAt] = useState<number>();
+  if (focusAt !== undefined && focusAt !== handledFocusAt) {
+    setHandledFocusAt(focusAt);
+    if (focusCids?.length) {
+      const isOverlap = focusCids.length > 1;
+      setAuthor("all");
+      setLastCid(null);
+      setView({
+        groupCids: isOverlap ? focusCids : null,
+        openCid: isOverlap ? null : focusCids[0]!,
+      });
+    }
+  }
+
+  // Asked for by author, since each passage's own card list is capped
+  const myCids = new Set(mine.data?.map((passage) => passage.cid));
+  const isMine = (passage: AnnotationPassage) => myCids.has(passage.cid);
+
+  const open = (passage: AnnotationPassage) => {
+    setLastCid(passage.cid);
+    setView((current) => ({ ...current, openCid: passage.cid }));
+    showOnPage(passage.cid);
+  };
+
+  const renderCard = (item: AnnotationPassage) => (
+    // One malformed passage drops its own card, not the whole popup
+    <ErrorBoundary key={item.cid} fallback={null}>
+      <AnnotationCard
+        annotation={item}
+        myId={myId}
+        isMine={isMine(item)}
+        autoFocus={item.cid === lastCid}
+        onOpen={() => open(item)}
+      />
+    </ErrorBoundary>
+  );
+
+  // Either can be gone (its annotations removed, or another page showing),
+  // which falls through to the list
+  const openPassage = all.data?.find((item) => item.cid === view.openCid);
+  const group = all.data?.filter((item) => view.groupCids?.includes(item.cid));
+
+  if (openPassage) {
+    return (
+      <AnnotationDetails
+        key={openPassage.cid}
+        passage={openPassage}
+        myId={myId}
+        isMine={isMine(openPassage)}
+        onShowOnPage={() => showOnPage(openPassage.cid)}
+        onBack={() => {
+          setLastCid(openPassage.cid);
+          setView((current) => ({ ...current, openCid: null }));
+        }}
+      />
+    );
+  }
+
+  if (group && group.length > 1) {
+    return (
+      <PanelView
+        title={`${group.length} overlapping passages`}
+        backLabel="Back to all annotations"
+        onBack={() => setView({ groupCids: null, openCid: null })}
+      >
+        <Stack gap="xxs">{group.map(renderCard)}</Stack>
+      </PanelView>
+    );
+  }
+
+  const query = author === "all" || !all.isSuccess ? all : mine;
+  const shown = sortPassages(
+    (all.data ?? []).filter((passage) => {
+      if (author === "mine") return isMine(passage);
+      if (author === "others") {
+        return passage.libraryCount > (isMine(passage) ? 1 : 0);
+      }
+      return true;
+    }),
+    sort,
+  );
 
   return (
     <Stack gap="xs" h="100%">
-      {showToolbar && (
+      {all.data?.length !== 0 && (
         // Must not flex-shrink, or overflowing content (e.g. skeletons)
         // collapses it. Wraps rather than clipping when labels grow.
         <Group
@@ -81,27 +173,39 @@ export function AnnotationsTab(props: {
         >
           <AnnotationAuthorFilter
             value={author}
-            onChange={setAuthor}
-            mineDisabled={!myId}
+            onChange={(value) => {
+              setLastCid(null);
+              setAuthor(value);
+            }}
+            disabled={!myId}
           />
-          <AnnotationSort value={sort} onChange={setSort} />
+          <AnnotationSort
+            value={sort}
+            onChange={(value) => {
+              setLastCid(null);
+              setSort(value);
+            }}
+          />
         </Group>
       )}
       <InfiniteList
-        // Remount per filter so the list's scroll position starts at the top.
-        key={author}
-        query={query}
-        getItems={(page) => page.annotations}
-        getKey={(item) => item.id}
-        renderItem={(item) => (
-          // One malformed passage drops its own card, not the whole popup
-          <ErrorBoundary fallback={null}>
-            <AnnotationCard annotation={item} flash={item.cid === flashCid} />
-          </ErrorBoundary>
-        )}
+        // Remount per filter and sort so the list starts at the top
+        key={`${author}:${sort}`}
+        query={{
+          data: all.data && { pages: [shown] },
+          isPending: query.isPending,
+          isError: query.isError && !query.data,
+          error: query.error,
+          hasNextPage: false,
+          isFetchingNextPage: false,
+          fetchNextPage: () => Promise.resolve(),
+        }}
+        getItems={(page) => page}
+        getKey={(item) => item.cid}
+        renderItem={renderCard}
         emptyMessage={
-          mine
-            ? "You haven't annotated this page yet — highlight text to add one"
+          all.data?.length
+            ? "No annotations match this filter"
             : "No annotations on this page yet — highlight text to add one"
         }
         emptyIcon={FiEdit3}

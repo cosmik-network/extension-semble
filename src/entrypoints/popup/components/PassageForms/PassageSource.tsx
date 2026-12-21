@@ -11,11 +11,13 @@ import {
 import { type ReactNode, Suspense, useState } from "react";
 import { LuHighlighter } from "react-icons/lu";
 import { domainFromUrl } from "../../../../lib/activeTab";
-import type { AnnotationPassage as Passage } from "../../../../lib/annotations";
+import {
+  passageQuote,
+  type AnnotationPassage as Passage,
+} from "../../../../lib/annotations";
 import { useUrlMetadata } from "../../../../lib/queries";
-import { AnnotationPassage } from "../../../popup/components/AnnotationCard/AnnotationPassage";
-import { ErrorBoundary } from "../../../popup/components/ErrorBoundary";
-import { passageQuote } from "../../lib/annotationGroups";
+import { AnnotationPassage } from "../AnnotationCard";
+import { ErrorBoundary } from "../ErrorBoundary";
 
 /** The page's social image, or nothing once it fails or there is none. */
 function PageImage(props: { url: string; fallback?: ReactNode }) {

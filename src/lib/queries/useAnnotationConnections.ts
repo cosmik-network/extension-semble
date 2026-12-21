@@ -1,5 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { listConnectionsForAnnotation } from "../annotations";
+import {
+  listConnectionsForAnnotation,
+  type AnnotationConnectionDirection,
+} from "../annotations";
 import { hasApiKey } from "../semble";
 import { queryKeys } from "./queryKeys";
 
@@ -15,16 +18,18 @@ export const ANNOTATION_CONNECTIONS_PAGE_SIZE = 20;
 export function useAnnotationConnections(
   url: string,
   exact: string,
-  options?: { enabled?: boolean },
+  options?: { direction?: AnnotationConnectionDirection; enabled?: boolean },
 ) {
+  const direction = options?.direction ?? "both";
   return useInfiniteQuery({
-    queryKey: queryKeys.annotations.connections(url, exact),
+    queryKey: queryKeys.annotations.connections(url, exact, direction),
     queryFn: ({ pageParam }) =>
       listConnectionsForAnnotation(
         url,
         exact,
         pageParam,
         ANNOTATION_CONNECTIONS_PAGE_SIZE,
+        { direction },
       ),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
