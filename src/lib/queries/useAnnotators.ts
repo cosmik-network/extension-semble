@@ -16,6 +16,7 @@ export function useAnnotators(
   passage: AnnotationPassage,
   /** Pass `isMine` too: the passage's card list is capped, and can omit you */
   viewer: { myId?: string; isMine: boolean },
+  enabled = true,
 ) {
   const { myId, isMine } = viewer;
   const others = [...new Set(passage.cards.map((card) => card.userId))].filter(
@@ -26,7 +27,7 @@ export function useAnnotators(
     queries: ids.slice(0, SHOWN).map((id) => ({
       queryKey: queryKeys.userProfile(id),
       queryFn: () => getUserProfile(id),
-      enabled: hasApiKey(),
+      enabled: enabled && hasApiKey(),
       staleTime: 10 * 60 * 1000,
     })),
   });

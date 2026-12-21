@@ -189,7 +189,6 @@ function MyAnnotation(props: {
   );
 }
 
-/** Everyone who annotated a passage, you first, with their notes. */
 export function AnnotatorThread(props: {
   passage: AnnotationPassage;
   myId?: string;

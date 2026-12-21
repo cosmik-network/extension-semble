@@ -1,4 +1,5 @@
 import { Avatar, Group, Stack, Text, UnstyledButton } from "@mantine/core";
+import { useInViewport } from "@mantine/hooks";
 import {
   passageQuote,
   type AnnotationPassage as Passage,
@@ -17,12 +18,14 @@ interface Props {
   onOpen: () => void;
 }
 
-/** An annotated passage as a row in the page's list. */
 export function AnnotationCard(props: Props) {
-  const { people, label } = useAnnotators(props.annotation, {
-    myId: props.myId,
-    isMine: props.isMine,
-  });
+  // A long list would otherwise ask for every annotator's profile at once
+  const { ref, inViewport } = useInViewport();
+  const { people, label } = useAnnotators(
+    props.annotation,
+    { myId: props.myId, isMine: props.isMine },
+    inViewport,
+  );
   const quote = passageQuote(props.annotation);
   // Undercounts past the preview's cap, which lists notes first
   const noteCount = props.annotation.cards.filter((card) => card.note).length;
@@ -31,6 +34,7 @@ export function AnnotationCard(props: Props) {
 
   return (
     <UnstyledButton
+      ref={ref}
       display="block"
       w="100%"
       p="sm"

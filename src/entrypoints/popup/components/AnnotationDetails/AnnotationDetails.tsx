@@ -21,7 +21,6 @@ interface Props {
   onBack: () => void;
 }
 
-/** One passage in the panel. Saving and connecting take the panel over. */
 export function AnnotationDetails(props: Props) {
   const [action, setAction] = useState<"save" | "connect" | null>(null);
   const status = useAnnotationLibraryStatus(
