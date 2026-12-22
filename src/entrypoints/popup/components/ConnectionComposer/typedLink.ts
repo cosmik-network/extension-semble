@@ -24,14 +24,6 @@ export function toLink(input: string): string | undefined {
   }
 }
 
-/**
- * Whether the input can only be meant as a link. A bare domain could also be a
- * word with a dot in it, like node.js.
- */
-export function isCertainLink(input: string): boolean {
-  return !!toLink(input) && input.includes("/");
-}
-
 /** A link in the form the server saves it: a bare root gets its slash. */
 export function linkKey(link: string): string {
   try {

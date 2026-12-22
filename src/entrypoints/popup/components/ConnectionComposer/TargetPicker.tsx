@@ -32,7 +32,7 @@ import classes from "./ConnectionComposer.module.css";
 import { FilterMenu, type FilterOption } from "./FilterMenu";
 import { PickedPageRow } from "./PageRow";
 import { CardOption, CollectionOption, OptionRow } from "./TargetOption";
-import { isCertainLink, linkKey, toLink } from "./typedLink";
+import { linkKey, toLink } from "./typedLink";
 
 type SearchKind = "cards" | "collections";
 
@@ -167,7 +167,6 @@ function TargetSearch(props: {
   const nouns = NOUNS[isCards ? cardType : "collections"];
 
   const typedLink = toLink(input);
-  const isCertain = isCertainLink(input);
   const matchIndex = typedLink
     ? cards.findIndex(
         ({ target }) =>
@@ -183,7 +182,12 @@ function TargetSearch(props: {
   const isCreating = createCollection.isPending;
   const newName = input.trim();
   // New collections are your own, so they're only offered among those
-  const canCreate = !isCards && scope === "mine" && !!newName && !isCertain;
+  // A bare domain could be a name with a dot in it, like node.js
+  const canCreate =
+    !isCards &&
+    scope === "mine" &&
+    !!newName &&
+    !(typedLink && newName.includes("/"));
 
   const loadMoreNearEnd = () => {
     const el = viewportRef.current;
@@ -220,9 +224,9 @@ function TargetSearch(props: {
   // moved: unselected, so arrow down begins at the top. With a link typed, its
   // own row is selected so Enter takes it
   useEffect(() => {
-    if (isCertain) combobox.selectOption(Math.max(matchIndex, 0));
+    if (typedLink) combobox.selectOption(Math.max(matchIndex, 0));
     else combobox.resetSelectedOption();
-  }, [resultsHead, input, isCertain, matchIndex]);
+  }, [resultsHead, input, typedLink, matchIndex]);
 
   const whose = scope === "mine" ? "your library" : "Semble";
   const noMatch = isCards
@@ -257,8 +261,7 @@ function TargetSearch(props: {
       count === 0
         ? (emptyMessage() ?? noMatch)
         : `${count} ${nouns[count === 1 ? 0 : 1]}${active.isFetchNextPageError ? ". Couldn't load more" : ""}`;
-    if (!linkToAdd) return found;
-    return `${found}. Add this link is ${isCertain ? "selected" : "the first option"}`;
+    return linkToAdd ? `${found}. Add this link is selected` : found;
   }
 
   async function handleCreate() {
