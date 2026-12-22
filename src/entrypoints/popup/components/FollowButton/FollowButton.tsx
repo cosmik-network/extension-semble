@@ -34,9 +34,9 @@ export function FollowButton(props: Props) {
   return (
     <Tooltip label={errorText} disabled={!errorText} position="top-end">
       <Button
-        size="compact-xs"
-        variant="light"
-        color={errorText ? "red" : isFollowing ? "gray" : undefined}
+        size="xs"
+        variant={errorText || isFollowing ? "light" : "inverse"}
+        color={errorText ? "red" : "gray"}
         flex="none"
         aria-label={`${label}: ${props.user.name || `@${props.user.handle}`}`}
         onClick={() => {

@@ -12,9 +12,9 @@ export function ProfileCardSkeleton() {
             <Skeleton height={12} width="40%" radius="xl" />
             <Skeleton height={12} width="55%" radius="xl" />
           </Stack>
+          {/* follow button */}
+          <Skeleton height={30} width={70} radius="xl" />
         </Group>
-        {/* follow button */}
-        <Skeleton height={22} width={56} radius="xl" />
         {/* bio */}
         <Skeleton height={12} width="90%" radius="xl" />
       </Stack>

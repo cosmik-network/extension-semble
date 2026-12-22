@@ -85,6 +85,22 @@ export const theme = createTheme({
       defaultProps: {
         radius: "xl",
       },
+      // The web app's `inverse` variant: dark on light, and the reverse in
+      // dark mode
+      vars: (_theme, props) => {
+        if (props.variant !== "inverse") return { root: {} };
+        return {
+          root: {
+            "--button-bg": "var(--mantine-color-bright)",
+            "--button-hover": "var(--mantine-color-bright)",
+            "--button-color": "var(--mantine-color-body)",
+            // As wide as the other variants' border, so switching between
+            // them doesn't shift the width
+            "--button-bd":
+              "calc(0.0625rem * var(--mantine-scale)) solid transparent",
+          },
+        };
+      },
     }),
     NavLink: NavLink.extend({
       styles: (theme) => ({

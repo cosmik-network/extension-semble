@@ -83,30 +83,27 @@ export function ProfileCard(props: {
                   </Tooltip>
                 )}
               </Group>
-              <Text fz="sm" fw={600} c="dimmed" lineClamp={1}>
-                @{profile.handle}
-              </Text>
+              <Group gap={4} wrap="nowrap" c="dimmed">
+                <Text fz="sm" fw={600} lineClamp={1}>
+                  @{profile.handle}
+                </Text>
+                <Text fz="sm" flex="none">
+                  · {getRelativeTime(profile.savedAt)}
+                </Text>
+              </Group>
             </Stack>
           </Group>
-          <Text fz="xs" c="dimmed" flex="none">
-            {getRelativeTime(profile.savedAt)}
-          </Text>
+          {props.canFollow && (
+            <Group pos="relative" flex="none" className={classes.actions}>
+              <FollowButton user={profile} enabled={inViewport} />
+            </Group>
+          )}
         </Group>
 
-        {(profile.followsYou || props.canFollow) && (
-          // Holds the button's height, so the card doesn't grow as it loads
-          <Group gap="xs" mih={22}>
-            {profile.followsYou && (
-              <Badge variant="light" color="gray" radius="md">
-                Follows you
-              </Badge>
-            )}
-            {props.canFollow && (
-              <Group pos="relative" className={classes.actions}>
-                <FollowButton user={profile} enabled={inViewport} />
-              </Group>
-            )}
-          </Group>
+        {profile.followsYou && (
+          <Badge variant="light" color="gray" radius="md">
+            Follows you
+          </Badge>
         )}
 
         {profile.description && (
