@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import {
   Alert,
   Button,
@@ -51,6 +51,15 @@ export function InfiniteList<P, T>(props: InfiniteListProps<P, T>) {
   const { viewportRef, setViewport, maskImage, updateFade } = useScrollFade();
   const skeletonCount = props.skeletonCount ?? 7;
 
+  // The API can drop every item of a page and still have more pages. There's
+  // nothing to scroll then, so keep going until something turns up.
+  const items = data?.pages.flatMap(props.getItems) ?? [];
+  const isSkippingEmpty = items.length === 0 && hasNextPage;
+  const { fetchNextPage, isFetching } = props.query;
+  useEffect(() => {
+    if (isSkippingEmpty && !isFetching && !isError) void fetchNextPage();
+  }, [isSkippingEmpty, isFetching, isError, fetchNextPage]);
+
   function handleScrollPositionChange() {
     updateFade();
     const el = viewportRef.current;
@@ -63,7 +72,7 @@ export function InfiniteList<P, T>(props: InfiniteListProps<P, T>) {
     }
   }
 
-  if (isPending) {
+  if (isPending || (isSkippingEmpty && !isError)) {
     return (
       <Stack gap="xxs">
         {Array.from({ length: skeletonCount }, (_, i) => (
@@ -103,7 +112,6 @@ export function InfiniteList<P, T>(props: InfiniteListProps<P, T>) {
     );
   }
 
-  const items = data?.pages.flatMap(props.getItems) ?? [];
   if (items.length === 0) {
     return <EmptyState {...props.empty} />;
   }

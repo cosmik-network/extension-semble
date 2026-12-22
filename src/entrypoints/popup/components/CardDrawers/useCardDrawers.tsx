@@ -20,10 +20,19 @@ export interface CardActions {
  */
 export function useCardDrawers(currentUrl?: string) {
   const [saving, setSaving] = useState<SaveUrlTarget | null>(null);
-  const [connecting, setConnecting] = useState<SimilarUrl | null>(null);
+  // `from` is kept too: the side panel can move to another page meanwhile
+  const [connecting, setConnecting] = useState<{
+    page: SimilarUrl;
+    from?: string;
+  } | null>(null);
   // Apart from the pages, which stay put while their drawer slides away
-  const [opened, setOpened] = useState<"save" | "connect" | null>(null);
-  const close = () => setOpened(null);
+  const [opened, setOpened] = useState<{ kind: "save" | "connect" } | null>(
+    null,
+  );
+  // Only the opening it was made for: a form dismissed while saving calls it
+  // later, when another drawer may be open
+  const close = () =>
+    setOpened((current) => (current === opened ? null : current));
 
   const actions: CardActions = {
     save: (page) => {
@@ -32,11 +41,11 @@ export function useCardDrawers(currentUrl?: string) {
         title: page.metadata.title,
         inLibrary: page.inLibrary,
       });
-      setOpened("save");
+      setOpened({ kind: "save" });
     },
     connect: (page) => {
-      setConnecting(page);
-      setOpened("connect");
+      setConnecting({ page, from: currentUrl });
+      setOpened({ kind: "connect" });
     },
   };
 
@@ -46,27 +55,29 @@ export function useCardDrawers(currentUrl?: string) {
       <>
         <SaveUrlDrawer
           target={saving}
-          opened={opened === "save"}
+          opened={opened?.kind === "save"}
           onClose={close}
         />
         <BottomDrawer
           title="Add connection"
           size="90%"
-          opened={opened === "connect"}
+          opened={opened?.kind === "connect"}
           onClose={close}
         >
           {connecting &&
-            (currentUrl ? (
+            (connecting.from ? (
               <ConnectionComposer
-                url={currentUrl}
-                initialTarget={connecting.metadata}
+                key={connecting.page.metadata.url}
+                url={connecting.from}
+                initialTarget={connecting.page.metadata}
                 onClose={close}
                 onCreated={close}
               />
             ) : (
               <ConnectionComposer
-                url={connecting.metadata.url}
-                metadata={connecting.metadata}
+                key={connecting.page.metadata.url}
+                url={connecting.page.metadata.url}
+                metadata={connecting.page.metadata}
                 onClose={close}
                 onCreated={close}
               />

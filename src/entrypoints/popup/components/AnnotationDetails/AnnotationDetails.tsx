@@ -28,7 +28,13 @@ interface Props {
 }
 
 export function AnnotationDetails(props: Props) {
-  const [opened, setOpened] = useState<"save" | "connect" | null>(null);
+  const [opened, setOpened] = useState<{ kind: "save" | "connect" } | null>(
+    null,
+  );
+  // Only the opening it was made for: a form dismissed while saving calls it
+  // later, when the other drawer may be open
+  const closeDrawer = () =>
+    setOpened((current) => (current === opened ? null : current));
   const [saveTitle, setSaveTitle] = useState("");
   const status = useAnnotationLibraryStatus(
     props.passage.url,
@@ -62,9 +68,9 @@ export function AnnotationDetails(props: Props) {
               setSaveTitle(
                 status.data?.card ? "Update annotation" : "Save annotation",
               );
-              setOpened("save");
+              setOpened({ kind: "save" });
             }}
-            onConnect={() => setOpened("connect")}
+            onConnect={() => setOpened({ kind: "connect" })}
             onShowOnPage={showOnPage}
           />
           {showFailure && (
@@ -82,9 +88,9 @@ export function AnnotationDetails(props: Props) {
       </Stack>
       <PassageDrawers
         passage={props.passage}
-        opened={opened}
+        opened={opened?.kind ?? null}
         saveTitle={saveTitle}
-        onClose={() => setOpened(null)}
+        onClose={closeDrawer}
       />
     </PanelView>
   );

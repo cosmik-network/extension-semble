@@ -15,8 +15,9 @@ export function useSetFollowing(userId: string) {
       queryClient.setQueryData(queryKey, next);
       return { previous };
     },
-    onError: (_error, _next, context) => {
-      queryClient.setQueryData(queryKey, context?.previous);
+    onError: (_error, next, context) => {
+      // Setting undefined does nothing, so an unknown state takes the opposite
+      queryClient.setQueryData(queryKey, context?.previous ?? !next);
     },
   });
 }

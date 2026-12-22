@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Alert, Button, Center, Loader, Stack, Text } from "@mantine/core";
 import { describeError } from "../../../../lib/errors";
 import { useMyCollections, useUrlState } from "../../../../lib/queries";
@@ -30,7 +31,11 @@ export function SaveUrlDrawer(props: Props) {
       onClose={props.onClose}
     >
       {props.target && (
-        <SaveUrlForm target={props.target} onClose={props.onClose} />
+        <SaveUrlForm
+          key={props.target.url}
+          target={props.target}
+          onClose={props.onClose}
+        />
       )}
     </BottomDrawer>
   );
@@ -41,8 +46,16 @@ function SaveUrlForm(props: { target: SaveUrlTarget; onClose: () => void }) {
   const urlState = useUrlState(url);
   const collections = useMyCollections();
 
+  // The form copies the saved state once, as it mounts, so it waits for a
+  // fresh answer: saving from a cached one could undo newer changes. After
+  // that it stays, as a later refresh failing shouldn't drop the edits.
+  const [isReady, setIsReady] = useState(false);
+  if (!isReady && urlState.isSuccess && urlState.isFetchedAfterMount) {
+    setIsReady(true);
+  }
+
   if (
-    (urlState.isError && !urlState.data) ||
+    (urlState.isError && !isReady) ||
     (collections.isError && !collections.data)
   ) {
     // Undefined for a scope-missing rejection, which the reconnect notice owns
@@ -70,9 +83,7 @@ function SaveUrlForm(props: { target: SaveUrlTarget; onClose: () => void }) {
     );
   }
 
-  // The form copies the saved state once, as it mounts, so it waits for a
-  // fresh answer rather than starting from a cached one
-  if (!urlState.data || !urlState.isFetchedAfterMount || !collections.data) {
+  if (!isReady || !urlState.data || !collections.data) {
     return (
       <Center style={{ flex: 1 }}>
         <Loader size="sm" color="gray" />

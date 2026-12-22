@@ -23,7 +23,7 @@ import { InfiniteList } from "../InfiniteList";
  */
 export function NotificationsView() {
   const query = useNotifications();
-  const unreadCount = useUnreadCount().data ?? 0;
+  const unreadCount = useUnreadCount().data;
   const myId = useMyProfile().data?.id;
   const { mutate: markRead } = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
@@ -43,6 +43,18 @@ export function NotificationsView() {
     markRead(ids);
   }, [query.data, markRead]);
 
+  // The side panel stays open and polls the count: when it goes up, the list
+  // is missing something that "Mark all as read" would mark unseen
+  const { refetch } = query;
+  const lastCount = useRef(unreadCount);
+  useEffect(() => {
+    const last = lastCount.current;
+    lastCount.current = unreadCount;
+    if (last !== undefined && unreadCount !== undefined && unreadCount > last) {
+      void refetch();
+    }
+  }, [unreadCount, refetch]);
+
   const errorText = markAllRead.error
     ? describeError(markAllRead.error)
     : undefined;
@@ -55,7 +67,7 @@ export function NotificationsView() {
           Notifications
         </Text>
         {/* Older ones, on pages not loaded yet, stay unread until this */}
-        {unreadCount > 0 && (
+        {!!unreadCount && (
           <Button
             size="compact-sm"
             variant="light"
