@@ -7,3 +7,4 @@ export { useAddAnnotation } from "./useAddAnnotation";
 export { useUpdateAnnotationAssociations } from "./useUpdateAnnotationAssociations";
 export { useMarkNotificationsRead } from "./useMarkNotificationsRead";
 export { useMarkAllNotificationsRead } from "./useMarkAllNotificationsRead";
+export { useSetFollowing } from "./useSetFollowing";

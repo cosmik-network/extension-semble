@@ -13,6 +13,7 @@ import type { CollectionAccessType, UrlType } from "../library";
 export const queryKeys = {
   profile: ["profile"] as const,
   userProfile: (id: string) => ["userProfile", id] as const,
+  isFollowing: (userId: string) => ["isFollowing", userId] as const,
   collections: {
     all: ["collections"] as const,
     my: ["collections", "my"] as const,

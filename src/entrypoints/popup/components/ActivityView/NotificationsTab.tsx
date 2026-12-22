@@ -13,6 +13,7 @@ import {
 } from "../../../../lib/queries";
 import { ActivityRow, ActivityRowSkeleton } from "../ActivityRow";
 import { ErrorBoundary } from "../ErrorBoundary";
+import { FollowButton } from "../FollowButton";
 import { InfiniteList } from "../InfiniteList";
 import { useSaveDrawer } from "../SaveUrlDrawer";
 
@@ -83,6 +84,14 @@ export function NotificationsTab(props: { active: boolean }) {
               activity={item}
               myId={myId}
               isNew={newIds.has(item.id)}
+              action={
+                item.isNewFollower && (
+                  <FollowButton
+                    user={item.user}
+                    initial={item.user.isFollowing}
+                  />
+                )
+              }
               onSavePage={saveDrawer.open}
             />
           </ErrorBoundary>

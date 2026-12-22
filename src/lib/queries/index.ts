@@ -50,3 +50,4 @@ export {
   NOTIFICATIONS_PAGE_SIZE,
 } from "./useNotifications";
 export { useUnreadCount } from "./useUnreadCount";
+export { useIsFollowing } from "./useIsFollowing";

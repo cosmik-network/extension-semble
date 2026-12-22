@@ -1,5 +1,5 @@
 import { LuLibrary } from "react-icons/lu";
-import { useUrlSavers } from "../../../../lib/queries";
+import { useMyProfile, useUrlSavers } from "../../../../lib/queries";
 import { BottomDrawer } from "../BottomDrawer";
 import { InfiniteList } from "../InfiniteList";
 import { SaverItem } from "./SaverItem";
@@ -15,6 +15,7 @@ export function SaversDrawer(props: {
   onClose: () => void;
 }) {
   const query = useUrlSavers(props.url, { enabled: props.opened });
+  const myId = useMyProfile().data?.id;
 
   return (
     <BottomDrawer
@@ -26,7 +27,12 @@ export function SaversDrawer(props: {
         query={query}
         getItems={(page) => page.savers}
         getKey={(saver) => saver.id}
-        renderItem={(saver) => <SaverItem saver={saver} />}
+        renderItem={(saver) => (
+          <SaverItem
+            saver={saver}
+            canFollow={!!myId && saver.id !== myId}
+          />
+        )}
         empty={{
           icon: LuLibrary,
           message: "No one has saved this page yet",
