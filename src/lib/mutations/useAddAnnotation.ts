@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { addAnnotation } from "../annotations";
+import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { addAnnotation, passageQuote } from "../annotations";
 import { requestBadgeRefresh } from "../badge";
 import { queryKeys } from "../queries/queryKeys";
 
@@ -14,11 +14,17 @@ export function useAddAnnotation() {
     mutationFn: addAnnotation,
     onSuccess: (_added, variables) => {
       requestBadgeRefresh();
-      // Not waited for: refetching every page of every list would hold the
-      // form open long after the save
+      const statusKey = queryKeys.annotations.libraryStatus(
+        variables.url,
+        passageQuote(variables),
+      );
+      // The rest refresh on their own: waiting for every page of every list
+      // would hold the form open long after the save
       void Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.annotations.all,
+          // Below, once
+          predicate: (query) => query.queryHash !== hashKey(statusKey),
         }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.urlState.byUrl(variables.url),
@@ -33,6 +39,8 @@ export function useAddAnnotation() {
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
       ]);
+      // Waited for, so a form opened next knows the passage is saved
+      return queryClient.invalidateQueries({ queryKey: statusKey });
     },
   });
 }
