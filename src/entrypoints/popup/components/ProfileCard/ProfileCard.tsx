@@ -6,14 +6,12 @@ import {
   Group,
   Stack,
   Text,
-  ThemeIcon,
-  Tooltip,
 } from "@mantine/core";
 import { useInViewport } from "@mantine/hooks";
-import { RiRobot2Fill } from "react-icons/ri";
 import type { UrlSaver } from "../../../../lib/savers";
 import { sembleProfileUrl } from "../../../../lib/sembleWeb";
 import { getRelativeTime } from "../../../../lib/time";
+import { BotLabel } from "../BotLabel";
 import { FollowButton } from "../FollowButton";
 import classes from "../../styles/linkCard.module.css";
 
@@ -60,21 +58,7 @@ export function ProfileCard(props: {
                 >
                   {profile.name || profile.handle}
                 </Anchor>
-                {profile.isBot && (
-                  <Tooltip label="Bot account">
-                    <ThemeIcon
-                      size="xs"
-                      variant="transparent"
-                      color="gray"
-                      pos="relative"
-                      role="img"
-                      aria-label="Bot account"
-                      className={classes.actions}
-                    >
-                      <RiRobot2Fill size={14} />
-                    </ThemeIcon>
-                  </Tooltip>
-                )}
+                {profile.isBot && <BotLabel className={classes.actions} />}
               </Group>
               <Group gap={4} wrap="nowrap" c="dimmed">
                 <Text fz="sm" fw={600} lineClamp={1}>

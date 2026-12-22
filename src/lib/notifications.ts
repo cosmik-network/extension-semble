@@ -6,10 +6,10 @@ import {
   toActivityUser,
   type Activity,
   type ActivityPreview,
-  type ActivityUser,
   type CardWire,
   type CollectionWire,
   type ConnectionWire,
+  type UserWire,
 } from "./activity";
 import type { AnnotationCardWire, PaginationWire } from "./annotations";
 import { getClient, unwrap, xrpcGet } from "./semble";
@@ -30,7 +30,7 @@ export interface NotificationsPage {
 interface NotificationWire {
   id: string;
   type: string;
-  user: ActivityUser;
+  user: UserWire;
   createdAt: string;
   read: boolean;
   card?: CardWire;
@@ -121,6 +121,7 @@ function toNotification(item: NotificationWire): Notification {
   ];
   return {
     id: item.id,
+    type: item.type,
     user: toActivityUser(item.user),
     createdAt: item.createdAt,
     text: describe(item),

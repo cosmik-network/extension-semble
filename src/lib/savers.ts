@@ -1,5 +1,15 @@
 import { getClient, unwrap } from "./semble";
 
+/** Whether an account labels itself as a bot; others' labels don't count. */
+export function isBotAccount(user: {
+  id: string;
+  labels?: { val: string; src: string }[];
+}): boolean {
+  return !!user.labels?.some(
+    (label) => label.val === "bot" && label.src === user.id,
+  );
+}
+
 export interface UrlSaver {
   id: string;
   name: string;
@@ -42,9 +52,7 @@ export async function listSaversForUrl(
       avatarUrl: item.user.avatarUrl,
       description: item.user.description,
       followsYou: item.user.followsYou ?? false,
-      isBot: (item.user.labels ?? []).some(
-        (label) => label.val === "bot" && label.src === item.user.id,
-      ),
+      isBot: isBotAccount(item.user),
       savedAt: item.card.createdAt,
     })),
     page: body.pagination.currentPage,

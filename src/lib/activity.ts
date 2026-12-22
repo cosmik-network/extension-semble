@@ -6,6 +6,7 @@ import {
   type ConnectionEndpointWire,
 } from "./annotations";
 import { toMetadata, type SimilarUrl } from "./library";
+import { isBotAccount } from "./savers";
 import {
   sembleAnnotationUrl,
   sembleCollectionUrl,
@@ -18,6 +19,8 @@ import {
  */
 export interface Activity {
   id: string;
+  /** The kind of notification, which picks its icon. */
+  type: string;
   user: ActivityUser;
   createdAt: string;
   /** What they did, following their name: "added your card to". */
@@ -35,6 +38,13 @@ export interface ActivityUser {
   handle: string;
   avatarUrl?: string;
   isFollowing?: boolean;
+  /** Whether they label their own account as a bot. */
+  isBot: boolean;
+}
+
+/** A user as the API sends one. */
+export interface UserWire extends Omit<ActivityUser, "isBot"> {
+  labels?: { val: string; src: string }[];
 }
 
 export interface ActivityCollection {
@@ -43,6 +53,8 @@ export interface ActivityCollection {
   href: string;
   description?: string;
   cardCount: number;
+  /** Whether anyone can add to it. */
+  isOpen: boolean;
 }
 
 /** One end of a connection: its title, and where it leads. */
@@ -72,6 +84,7 @@ export interface CollectionWire {
   name: string;
   description?: string;
   cardCount: number;
+  accessType?: "OPEN" | "CLOSED";
   author: { handle: string };
 }
 
@@ -96,13 +109,14 @@ export interface ConnectionWire {
   target: ConnectionEndpointWire;
 }
 
-export function toActivityUser(user: ActivityUser): ActivityUser {
+export function toActivityUser(user: UserWire): ActivityUser {
   return {
     id: user.id,
     name: user.name,
     handle: user.handle,
     avatarUrl: user.avatarUrl,
     isFollowing: user.isFollowing,
+    isBot: isBotAccount(user),
   };
 }
 
@@ -117,6 +131,7 @@ export function toActivityCollection(col: CollectionWire): ActivityCollection {
       : sembleProfileUrl(col.author.handle),
     description: col.description,
     cardCount: col.cardCount,
+    isOpen: col.accessType === "OPEN",
   };
 }
 
