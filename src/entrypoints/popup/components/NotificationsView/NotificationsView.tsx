@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { FiBell } from "react-icons/fi";
+import { IoCheckmarkDoneSharp } from "react-icons/io5";
 import { describeError } from "../../../../lib/errors";
 import {
   useMarkAllNotificationsRead,
@@ -62,17 +63,17 @@ export function NotificationsView() {
   return (
     <Stack gap="sm" flex={1} mih={0}>
       {/* As tall as the button, so the list stays put when that goes */}
-      <Group justify="space-between" wrap="nowrap" gap="xs" mih={26} flex="none">
+      <Group justify="space-between" wrap="nowrap" gap="xs" mih={30} flex="none">
         <Text component="h2" fw={600} fz="lg">
           Notifications
         </Text>
         {/* Older ones, on pages not loaded yet, stay unread until this */}
         {!!unreadCount && (
           <Button
-            size="compact-sm"
+            size="xs"
             variant="light"
-            color="gray"
             flex="none"
+            leftSection={<IoCheckmarkDoneSharp size={16} />}
             loading={markAllRead.isPending}
             onClick={() =>
               markAllRead.mutate(undefined, {
