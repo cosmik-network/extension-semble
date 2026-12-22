@@ -26,7 +26,7 @@ export function NotificationsView() {
   const query = useNotifications();
   const { data: unreadCount, dataUpdatedAt: countedAt } = useUnreadCount();
   const myId = useMyProfile().data?.id;
-  const { mutate: markRead } = useMarkNotificationsRead();
+  const { mutateAsync: markRead } = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
   const { actions, drawers } = useCardDrawers();
 
@@ -46,8 +46,14 @@ export function NotificationsView() {
     if (expectedCount.current !== undefined) {
       expectedCount.current = Math.max(0, expectedCount.current - ids.length);
     }
-    markRead(ids);
-  }, [query.data, markRead]);
+    markRead(ids).catch(() => {
+      // Tried again at the next count, which the side panel polls for
+      for (const id of ids) markedIds.current.delete(id);
+      if (expectedCount.current !== undefined) {
+        expectedCount.current += ids.length;
+      }
+    });
+  }, [query.data, countedAt, markRead]);
 
   // The side panel stays open and polls the count: more than expected means
   // the list is missing something that "Mark all as read" would mark unseen
