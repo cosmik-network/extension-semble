@@ -14,7 +14,9 @@ export function useAddAnnotation() {
     mutationFn: addAnnotation,
     onSuccess: (_added, variables) => {
       requestBadgeRefresh();
-      return Promise.all([
+      // Not waited for: refetching every page of every list would hold the
+      // form open long after the save
+      void Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.annotations.all,
         }),

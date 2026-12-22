@@ -22,6 +22,7 @@ import {
   useCreateConnection,
 } from "../../../../lib/mutations";
 import { useAnnotationLibraryStatus } from "../../../../lib/queries";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { ConnectionTypeSelector } from "../ConnectionComposer/ConnectionTypeSelector";
 import {
   TargetPicker,
@@ -57,6 +58,7 @@ export function ConnectPassageForm(props: Props) {
   const addAnnotation = useAddAnnotation();
   const createConnection = useCreateConnection();
   const isPending = addAnnotation.isPending || createConnection.isPending;
+  useDrawerBusy(isPending);
 
   const error = status.error ?? addAnnotation.error ?? createConnection.error;
   const errorText = error

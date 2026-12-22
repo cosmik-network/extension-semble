@@ -16,6 +16,7 @@ import {
   useAnnotationLibraryStatus,
   useMyCollections,
 } from "../../../../lib/queries";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { CollectionPicker } from "../CollectionPicker";
 import { NoteEditor } from "../NoteEditor";
 import { SaveSource } from "./PassageSource";
@@ -94,6 +95,7 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
   const createCollection = useCreateCollection();
 
   const isSaving = addAnnotation.isPending || updateAnnotation.isPending;
+  useDrawerBusy(isSaving);
   const error =
     addAnnotation.error ?? updateAnnotation.error ?? createCollection.error;
   // Undefined for a scope-missing rejection, which has no inline copy here

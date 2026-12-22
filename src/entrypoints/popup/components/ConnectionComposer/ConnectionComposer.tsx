@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { BiSolidChevronDown } from "react-icons/bi";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { domainFromUrl, faviconUrl } from "../../../../lib/activeTab";
 import type { ConnectionType } from "../../../../lib/connections";
 import { describeError } from "../../../../lib/errors";
@@ -65,6 +66,7 @@ export function ConnectionComposer(props: Props) {
   const [note, setNote] = useState("");
 
   const createConnection = useCreateConnection();
+  useDrawerBusy(createConnection.isPending);
 
   // Cache-only read: the main view's card loads this page's metadata (it may
   // still be in flight, in which case this falls back to the bare URL).

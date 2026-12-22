@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
-import { Drawer } from "@mantine/core";
+import { useState, type ReactNode } from "react";
+import { Box, Drawer } from "@mantine/core";
+import { ScopeMissingNotice } from "../ScopeMissingNotice";
+import { DrawerBusyContext } from "./drawerBusy";
 
 /**
  * Shared bottom-sheet shell for the URL-stat drawers (savers, collections) and
  * the save drawer: 75% height by default, rounded top corners, and a flex-column body so an InfiniteList
- * inside can fill and scroll it.
+ * inside can fill and scroll it. It can't be dismissed while a form inside is
+ * saving (see useDrawerBusy).
  */
 export function BottomDrawer(props: {
   title: string;
@@ -14,6 +17,7 @@ export function BottomDrawer(props: {
   size?: string;
   children: ReactNode;
 }) {
+  const [isBusy, setIsBusy] = useState(false);
   return (
     <Drawer
       opened={props.opened}
@@ -22,6 +26,9 @@ export function BottomDrawer(props: {
       position="bottom"
       size={props.size ?? "75%"}
       padding="xs"
+      closeOnEscape={!isBusy}
+      closeOnClickOutside={!isBusy}
+      closeButtonProps={{ disabled: isBusy }}
       styles={{
         title: { fontWeight: 600 },
         content: {
@@ -38,7 +45,11 @@ export function BottomDrawer(props: {
         },
       }}
     >
-      {props.children}
+      {/* The one at the top of the app is behind the drawer */}
+      <Box flex="none">
+        <ScopeMissingNotice />
+      </Box>
+      <DrawerBusyContext value={setIsBusy}>{props.children}</DrawerBusyContext>
     </Drawer>
   );
 }

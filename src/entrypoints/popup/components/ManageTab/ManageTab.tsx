@@ -17,6 +17,7 @@ import {
   useRemoveFromLibrary,
   useUpdateCard,
 } from "../../../../lib/mutations";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { CollectionPicker } from "../CollectionPicker";
 import { NoteEditor } from "../NoteEditor";
 
@@ -64,6 +65,7 @@ export function ManageTab(props: Props) {
 
   const saving = addToLibrary.isPending || updateCard.isPending;
   const removing = removeFromLibrary.isPending;
+  useDrawerBusy(saving || removing);
   const error =
     addToLibrary.error ??
     updateCard.error ??

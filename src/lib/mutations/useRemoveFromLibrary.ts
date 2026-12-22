@@ -10,8 +10,9 @@ export function useRemoveFromLibrary() {
     mutationFn: removeFromLibrary,
     onSuccess: () => {
       requestBadgeRefresh();
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all }),
+      // The rest refresh on their own: waiting for every page of every list
+      // would hold the form open long after the save
+      void Promise.all([
         // Save/collection counts changed (only the card id is known here).
         queryClient.invalidateQueries({ queryKey: queryKeys.urlStats.all }),
         // The current user no longer appears among the URL's savers.
@@ -29,6 +30,7 @@ export function useRemoveFromLibrary() {
           queryKey: queryKeys.notifications.list,
         }),
       ]);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all });
     },
   });
 }

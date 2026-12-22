@@ -24,7 +24,7 @@ import { InfiniteList } from "../InfiniteList";
  */
 export function NotificationsView() {
   const query = useNotifications();
-  const unreadCount = useUnreadCount().data;
+  const { data: unreadCount, dataUpdatedAt: countedAt } = useUnreadCount();
   const myId = useMyProfile().data?.id;
   const { mutate: markRead } = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
@@ -33,6 +33,8 @@ export function NotificationsView() {
   // Tagged "New" until the view closes, even once a refetch says they're read
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
   const markedIds = useRef(new Set<string>());
+  // How many should be unread, by the last count and what's been marked since
+  const expectedCount = useRef(unreadCount);
   useEffect(() => {
     const ids = (query.data?.pages ?? [])
       .flatMap((page) => page.notifications)
@@ -41,20 +43,26 @@ export function NotificationsView() {
     if (ids.length === 0) return;
     for (const id of ids) markedIds.current.add(id);
     setNewIds((prev) => new Set([...prev, ...ids]));
+    if (expectedCount.current !== undefined) {
+      expectedCount.current = Math.max(0, expectedCount.current - ids.length);
+    }
     markRead(ids);
   }, [query.data, markRead]);
 
-  // The side panel stays open and polls the count: when it goes up, the list
-  // is missing something that "Mark all as read" would mark unseen
+  // The side panel stays open and polls the count: more than expected means
+  // the list is missing something that "Mark all as read" would mark unseen
   const { refetch } = query;
-  const lastCount = useRef(unreadCount);
   useEffect(() => {
-    const last = lastCount.current;
-    lastCount.current = unreadCount;
-    if (last !== undefined && unreadCount !== undefined && unreadCount > last) {
+    const expected = expectedCount.current;
+    expectedCount.current = unreadCount;
+    if (
+      expected !== undefined &&
+      unreadCount !== undefined &&
+      unreadCount > expected
+    ) {
       void refetch();
     }
-  }, [unreadCount, refetch]);
+  }, [unreadCount, countedAt, refetch]);
 
   const errorText = markAllRead.error
     ? describeError(markAllRead.error)

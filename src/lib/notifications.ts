@@ -144,7 +144,14 @@ export async function listNotifications(
     pagination: PaginationWire;
   }>("network.cosmik.notification.list", { page, limit });
   return {
-    notifications: body.notifications.map(toNotification),
+    notifications: body.notifications.flatMap((item) => {
+      try {
+        return [toNotification(item)];
+      } catch {
+        // One this build can't read shouldn't take the others with it
+        return [];
+      }
+    }),
     page: body.pagination.currentPage,
     hasMore: body.pagination.hasMore,
   };

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, Center, Loader, Stack, Text } from "@mantine/core";
 import { describeError } from "../../../../lib/errors";
+import type { UrlState } from "../../../../lib/library";
 import { useMyCollections, useUrlState } from "../../../../lib/queries";
 import { BottomDrawer } from "../BottomDrawer";
 import { ManageTab } from "../ManageTab";
@@ -46,16 +47,16 @@ function SaveUrlForm(props: { target: SaveUrlTarget; onClose: () => void }) {
   const urlState = useUrlState(url);
   const collections = useMyCollections();
 
-  // The form copies the saved state once, as it mounts, so it waits for a
-  // fresh answer: saving from a cached one could undo newer changes. After
-  // that it stays, as a later refresh failing shouldn't drop the edits.
-  const [isReady, setIsReady] = useState(false);
-  if (!isReady && urlState.isSuccess && urlState.isFetchedAfterMount) {
-    setIsReady(true);
+  // What the form starts from. It waits for a fresh answer: saving from a
+  // cached one could undo newer changes. Then it's kept until the drawer
+  // closes, so no later refresh (its own save's included) resets the edits.
+  const [saved, setSaved] = useState<UrlState>();
+  if (!saved && urlState.isSuccess && urlState.isFetchedAfterMount) {
+    setSaved(urlState.data);
   }
 
   if (
-    (urlState.isError && !isReady) ||
+    (urlState.isError && !saved) ||
     (collections.isError && !collections.data)
   ) {
     // Undefined for a scope-missing rejection, which the reconnect notice owns
@@ -83,7 +84,7 @@ function SaveUrlForm(props: { target: SaveUrlTarget; onClose: () => void }) {
     );
   }
 
-  if (!isReady || !urlState.data || !collections.data) {
+  if (!saved || !collections.data) {
     return (
       <Center style={{ flex: 1 }}>
         <Loader size="sm" color="gray" />
@@ -97,9 +98,8 @@ function SaveUrlForm(props: { target: SaveUrlTarget; onClose: () => void }) {
         {title || url}
       </Text>
       <ManageTab
-        key={urlState.data.cardId ?? "unsaved"}
         url={url}
-        urlState={urlState.data}
+        urlState={saved}
         collections={collections.data}
         onCancel={props.onClose}
         onDone={props.onClose}

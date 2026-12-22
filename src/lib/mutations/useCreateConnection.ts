@@ -19,7 +19,9 @@ export function useCreateConnection() {
               end.type === "URL" ? [end.value] : [],
             )
           : [variables.sourceUrl, variables.targetUrl];
-      return Promise.all([
+      // Not waited for: refetching every page of every list would hold the
+      // form open long after the save
+      void Promise.all([
         // Page cards show their connection count, wherever they're listed
         ...[
           queryKeys.search.all,

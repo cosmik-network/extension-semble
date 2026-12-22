@@ -103,7 +103,9 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       ? "loading"
       : !supported
         ? "unsupported"
-        : urlState.isError || collections.isError
+        : // A failed refresh of the collections keeps the ones it had: leaving
+          // the main view would drop what's being typed there
+          urlState.isError || (collections.isError && !collections.data)
           ? "error"
           : urlState.isPending || collections.isPending
             ? "loading"
