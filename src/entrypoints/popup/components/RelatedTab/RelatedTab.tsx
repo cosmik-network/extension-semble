@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Stack } from "@mantine/core";
+import { LuFiles } from "react-icons/lu";
 import type { UrlType } from "../../../../lib/library";
 import { useSimilarUrls } from "../../../../lib/queries";
 import { UrlTypeFilter } from "../UrlTypeFilter";
@@ -22,7 +23,26 @@ export function RelatedTab(props: { url: string; active: boolean }) {
   return (
     <Stack gap="xs" h="100%">
       <UrlTypeFilter value={urlType} onChange={setUrlType} />
-      <UrlResultList query={query} emptyMessage="No similar URLs found" />
+      <UrlResultList
+        query={query}
+        empty={
+          urlType
+            ? {
+                icon: LuFiles,
+                message: `Nothing related under “${urlType}”`,
+                action: {
+                  label: "Show all types",
+                  onClick: () => setUrlType(null),
+                },
+              }
+            : {
+                icon: LuFiles,
+                message: "No related pages yet",
+                description:
+                  "Pages on Semble that are similar to this one show up here.",
+              }
+        }
+      />
     </Stack>
   );
 }

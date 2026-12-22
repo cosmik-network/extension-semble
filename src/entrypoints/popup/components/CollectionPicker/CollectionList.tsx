@@ -220,7 +220,7 @@ export function CollectionList(props: Props) {
               {errorText}
             </Text>
           ) : (
-            <Text size="sm" c="dimmed" ta="center">
+            <Text size="sm" c="dimmed" ta="center" maw={240}>
               {props.emptyLabel}
             </Text>
           )}

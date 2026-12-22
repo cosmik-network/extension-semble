@@ -27,8 +27,12 @@ export function CollectionsDrawer(props: {
         getItems={(page) => page.collections}
         getKey={(collection) => collection.id}
         renderItem={(collection) => <CollectionItem collection={collection} />}
-        emptyMessage="No collections"
-        emptyIcon={BiCollection}
+        empty={{
+          icon: BiCollection,
+          message: "Not in any collections yet",
+          description:
+            "Pick a collection when you save this page to add it to one.",
+        }}
         renderSkeleton={() => <CollectionItemSkeleton />}
         skeletonCount={3}
       />

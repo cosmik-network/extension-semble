@@ -1,13 +1,17 @@
 import { Group, Stack } from "@mantine/core";
 import { useState } from "react";
 import { FiEdit3 } from "react-icons/fi";
-import { browser } from "wxt/browser";
-import {
-  SHOW_PASSAGE_MESSAGE,
-  type ShowPassageMessage,
-} from "../../../../lib/annotationFlow";
+import { requestAnnotationAccess } from "../../../../lib/annotationAccess";
 import type { AnnotationPassage } from "../../../../lib/annotations";
+import {
+  blockedSitesStore,
+  isBlockedSite,
+  selectionToolbarStore,
+} from "../../../../lib/annotationSettings";
+import { useAnnotationAccess, useStoredValue } from "../../../../lib/hooks";
 import { useMyProfile, usePageAnnotations } from "../../../../lib/queries";
+import { isSembleWebUrl } from "../../../../lib/sembleWeb";
+import { showPassageOnPage } from "../../../../lib/showPassage";
 import {
   AnnotationSort,
   ANNOTATION_SORTS,
@@ -18,20 +22,10 @@ import {
   type AnnotationAuthorScope,
 } from "../AnnotationAuthorFilter";
 import { AnnotationDetails, PanelView } from "../AnnotationDetails";
+import type { EmptyStateProps } from "../EmptyState";
 import { InfiniteList } from "../InfiniteList";
 import { AnnotationCard } from "../AnnotationCard";
 import { ErrorBoundary } from "../ErrorBoundary";
-
-/** Scrolls the page to the passage and flashes it, if it's found there. */
-function showOnPage(cid: string) {
-  const message: ShowPassageMessage = { type: SHOW_PASSAGE_MESSAGE, cid };
-  void browser.tabs
-    .query({ active: true, currentWindow: true })
-    .then(([tab]) => tab?.id && browser.tabs.sendMessage(tab.id, message))
-    .catch(() => {
-      // No content script there: annotations are off, or the site is blocked
-    });
-}
 
 function sortPassages(passages: AnnotationPassage[], key: AnnotationSortKey) {
   const { sortBy, sortOrder } = ANNOTATION_SORTS.find(
@@ -45,6 +39,42 @@ function sortPassages(passages: AnnotationPassage[], key: AnnotationSortKey) {
         : Date.parse(a[sortBy]) - Date.parse(b[sortBy]);
     return order * direction;
   });
+}
+
+const NO_SITES: string[] = [];
+
+/** How to add the page's first annotation, or why it can't have one. */
+function useAddHint(
+  url: string,
+): Pick<EmptyStateProps, "description" | "action"> {
+  const hasAccess = useAnnotationAccess();
+  const [sites] = useStoredValue(blockedSitesStore, NO_SITES);
+  const [hasToolbar] = useStoredValue(selectionToolbarStore, true);
+
+  if (isSembleWebUrl(url)) {
+    return { description: "You can't add annotations on Semble's own site." };
+  }
+  if (isBlockedSite(url, sites)) {
+    return {
+      description:
+        "Semble is turned off on this site. You can change that in Settings.",
+    };
+  }
+  if (hasAccess === false) {
+    return {
+      description: "Turn on annotations to add the first one.",
+      action: {
+        label: "Turn on annotations",
+        // Straight from the click: the browser only prompts during the gesture
+        onClick: () => void requestAnnotationAccess().catch(() => {}),
+      },
+    };
+  }
+  return {
+    description: hasToolbar
+      ? "Select text on the page to add the first one."
+      : "Select text on the page, then right-click and choose Annotate selection.",
+  };
 }
 
 interface View {
@@ -71,6 +101,7 @@ export function AnnotationsTab(props: {
   // Focused when the list comes back
   const [lastCid, setLastCid] = useState<string | null>(null);
 
+  const addHint = useAddHint(props.url);
   const myId = useMyProfile().data?.id;
   const all = usePageAnnotations(props.url, { enabled: props.active });
   const mine = usePageAnnotations(props.url, {
@@ -100,7 +131,8 @@ export function AnnotationsTab(props: {
   const open = (passage: AnnotationPassage) => {
     setLastCid(passage.cid);
     setView((current) => ({ ...current, openCid: passage.cid }));
-    showOnPage(passage.cid);
+    // Best effort: only the Show on page button says when it can't
+    void showPassageOnPage(passage, isMine(passage), props.url);
   };
 
   const renderCard = (item: AnnotationPassage) => (
@@ -126,9 +158,9 @@ export function AnnotationsTab(props: {
       <AnnotationDetails
         key={openPassage.cid}
         passage={openPassage}
+        pageUrl={props.url}
         myId={myId}
         isMine={isMine(openPassage)}
-        onShowOnPage={() => showOnPage(openPassage.cid)}
         onBack={() => {
           setLastCid(openPassage.cid);
           setView((current) => ({ ...current, openCid: null }));
@@ -205,12 +237,25 @@ export function AnnotationsTab(props: {
         getItems={(page) => page}
         getKey={(item) => item.cid}
         renderItem={renderCard}
-        emptyMessage={
+        empty={
           all.data?.length
-            ? "No annotations match this filter"
-            : "No annotations on this page yet — highlight text to add one"
+            ? {
+                icon: FiEdit3,
+                message:
+                  author === "mine"
+                    ? "You haven't annotated this page yet"
+                    : "No one else has annotated this page yet",
+                action: {
+                  label: "Show all annotations",
+                  onClick: () => setAuthor("all"),
+                },
+              }
+            : {
+                icon: FiEdit3,
+                message: "No annotations on this page yet",
+                ...addHint,
+              }
         }
-        emptyIcon={FiEdit3}
       />
     </Stack>
   );

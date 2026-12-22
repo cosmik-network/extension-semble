@@ -27,8 +27,11 @@ export function SaversDrawer(props: {
         getItems={(page) => page.savers}
         getKey={(saver) => saver.id}
         renderItem={(saver) => <SaverItem saver={saver} />}
-        emptyMessage="No one has added this to their library yet"
-        emptyIcon={LuLibrary}
+        empty={{
+          icon: LuLibrary,
+          message: "No one has saved this page yet",
+          description: "Add it to your library to be the first.",
+        }}
         renderSkeleton={() => <SaverItemSkeleton />}
       />
     </BottomDrawer>
