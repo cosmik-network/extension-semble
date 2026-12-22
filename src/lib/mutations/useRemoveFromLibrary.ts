@@ -20,8 +20,9 @@ export function useRemoveFromLibrary() {
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         // The card may have been an annotation (its passage's counts changed).
         queryClient.invalidateQueries({ queryKey: queryKeys.annotations.all }),
-        // Search results' "Saved" badges no longer apply to this URL.
+        // Search and related results' "Saved" badges no longer apply to this URL.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.similarUrls.all }),
       ]);
     },
   });

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import {
+  Anchor,
   AspectRatio,
   Badge,
+  Button,
   Card,
   Group,
   Image,
@@ -13,32 +15,34 @@ import { domainFromUrl } from "../../../../lib/activeTab";
 import type { SimilarUrl } from "../../../../lib/library";
 import classes from "./RelatedItem.module.css";
 
-export function RelatedItem(props: { item: SimilarUrl }) {
+/**
+ * A page in a results list. The title's link stretches over the whole card;
+ * the Save button sits above it, since a button can't be inside a link.
+ */
+export function RelatedItem(props: {
+  item: SimilarUrl;
+  /** Opens the form to save the page, or edit it once saved. */
+  onSave: () => void;
+}) {
   const { metadata, inLibrary } = props.item;
   const domain = domainFromUrl(metadata.url);
+  const action = inLibrary ? "Edit" : "Save";
   const [imageError, setImageError] = useState(false);
 
   return (
     <Card
-      component="a"
-      href={metadata.url}
-      target="_blank"
-      rel="noreferrer"
       withBorder
       radius="lg"
       p="xs"
-      c="inherit"
-      td="none"
+      pos="relative"
       className={classes.root}
     >
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
         <Stack gap={0} flex={1} miw={0}>
           <Group gap={4} wrap="nowrap">
-            <Tooltip label={metadata.url} openDelay={500}>
-              <Text c="blue" fw={500} fz="xs" lineClamp={1}>
-                {domain}
-              </Text>
-            </Tooltip>
+            <Text c="blue" fw={500} fz="xs" lineClamp={1}>
+              {domain}
+            </Text>
             {inLibrary && (
               <Badge
                 size="xs"
@@ -49,12 +53,35 @@ export function RelatedItem(props: { item: SimilarUrl }) {
                 Saved
               </Badge>
             )}
+            <Button
+              size="compact-xs"
+              variant="light"
+              color="gray"
+              ml="auto"
+              pos="relative"
+              flex="none"
+              className={classes.action}
+              aria-label={`${action} ${metadata.title || domain}`}
+              onClick={props.onSave}
+            >
+              {action}
+            </Button>
           </Group>
-          {metadata.title && (
-            <Text c="bright" fz="sm" fw={500} lineClamp={2}>
-              {metadata.title}
-            </Text>
-          )}
+          <Tooltip label={metadata.url} openDelay={500}>
+            <Anchor
+              href={metadata.url}
+              target="_blank"
+              rel="noreferrer"
+              underline="never"
+              c="bright"
+              fz="sm"
+              fw={500}
+              lineClamp={2}
+              className={classes.link}
+            >
+              {metadata.title || metadata.url}
+            </Anchor>
+          </Tooltip>
           {metadata.description && (
             <Text c="gray" fz="xs" mt={4} lineClamp={2}>
               {metadata.description}

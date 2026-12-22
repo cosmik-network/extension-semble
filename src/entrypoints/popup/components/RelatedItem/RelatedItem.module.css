@@ -7,3 +7,25 @@
         background-color: var(--mantine-color-gray-light);
     }
 }
+
+/* Covers the card, so a click anywhere on it follows the title's link. */
+.link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mantine-radius-lg);
+}
+
+.link:focus-visible {
+    outline: none;
+
+    &::after {
+        outline: 2px solid var(--mantine-primary-color-filled);
+        outline-offset: -1px;
+    }
+}
+
+/* Above the stretched link. */
+.action {
+    z-index: 1;
+}

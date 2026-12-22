@@ -27,8 +27,9 @@ export function useAddToLibrary() {
         }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
-        // Search results' "Saved" badges may now apply to this URL.
+        // Search and related results' "Saved" badges may now apply to this URL.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.similarUrls.all }),
       ]);
     },
   });

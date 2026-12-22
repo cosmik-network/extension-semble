@@ -2,14 +2,16 @@ import type { ReactNode } from "react";
 import { Drawer } from "@mantine/core";
 
 /**
- * Shared bottom-sheet shell for the URL-stat drawers (savers, collections):
- * 75% height, rounded top corners, and a flex-column body so an InfiniteList
+ * Shared bottom-sheet shell for the URL-stat drawers (savers, collections) and
+ * the save drawer: 75% height by default, rounded top corners, and a flex-column body so an InfiniteList
  * inside can fill and scroll it.
  */
 export function BottomDrawer(props: {
   title: string;
   opened: boolean;
   onClose: () => void;
+  /** Height; 75% unless the content needs more. */
+  size?: string;
   children: ReactNode;
 }) {
   return (
@@ -18,7 +20,7 @@ export function BottomDrawer(props: {
       onClose={props.onClose}
       title={props.title}
       position="bottom"
-      size="75%"
+      size={props.size ?? "75%"}
       padding="xs"
       styles={{
         title: { fontWeight: 600 },
