@@ -68,7 +68,6 @@ export function ConnectionItem(props: { connection: Connection }) {
       p="xs"
       c="inherit"
       td="none"
-      className={classes.root}
     >
       <Stack gap={6}>
         <Group

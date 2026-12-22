@@ -41,13 +41,7 @@ export function RelatedItem(props: {
   const [imageError, setImageError] = useState(false);
 
   return (
-    <Card
-      withBorder
-      radius="lg"
-      p="xs"
-      pos="relative"
-      className={classes.root}
-    >
+    <Card withBorder radius="lg" p="xs" pos="relative">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
         <Stack gap={0} flex={1} miw={0}>
           <Group gap={4} wrap="nowrap">

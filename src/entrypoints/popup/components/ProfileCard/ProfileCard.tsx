@@ -31,14 +31,7 @@ export function ProfileCard(props: {
   const { ref, inViewport } = useInViewport<HTMLDivElement>();
 
   return (
-    <Card
-      ref={ref}
-      withBorder
-      radius="lg"
-      p="sm"
-      pos="relative"
-      className={classes.root}
-    >
+    <Card ref={ref} withBorder radius="lg" p="sm" pos="relative">
       <Stack gap="xxs">
         <Group
           gap="xs"

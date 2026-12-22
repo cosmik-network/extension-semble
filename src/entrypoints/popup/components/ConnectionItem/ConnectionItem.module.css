@@ -1,13 +1,3 @@
-.root {
-    transition:
-        background-color 100ms ease,
-        border-color 100ms ease;
-
-    &:hover {
-        background-color: var(--mantine-color-gray-light);
-    }
-}
-
 /* Note shown in a subtle callout, mirroring the web app's connection card:
    a light gray panel that becomes a raised dark surface in dark mode. */
 .note {

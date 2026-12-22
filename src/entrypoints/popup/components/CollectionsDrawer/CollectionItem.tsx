@@ -7,7 +7,6 @@ import { pluralize } from "../../../../lib/text";
 import { getRelativeTime } from "../../../../lib/time";
 import type { UrlCollection } from "../../../../lib/urlCollections";
 import { CollectionPreviews } from "./CollectionPreviews";
-import classes from "./CollectionsDrawer.module.css";
 
 export function CollectionItem(props: { collection: UrlCollection }) {
   const { collection } = props;
@@ -28,7 +27,6 @@ export function CollectionItem(props: { collection: UrlCollection }) {
       p="xs"
       bd="1px solid var(--mantine-color-default-border)"
       bdrs="md"
-      className={classes.item}
     >
       <Stack gap={4} miw={0}>
         <Text fz="sm" fw={600} c="bright" lineClamp={1}>
