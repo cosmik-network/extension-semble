@@ -1,14 +1,13 @@
-import { Anchor, Card, Group, Stack, Text } from "@mantine/core";
-import { BiLink } from "react-icons/bi";
+import { Anchor, Card, Group, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IoArrowDown } from "react-icons/io5";
 import type { ActivityLink, ActivityPreview } from "../../../../lib/activity";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { passageQuote } from "../../../../lib/annotations";
-import { isConnectionType } from "../../../../lib/connections";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "../AnnotationCard";
 import type { CardActions } from "../CardDrawers";
-import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem";
+import { ConnectionLabel } from "../ConnectionItem";
 import { RelatedItem } from "../RelatedItem";
 import classes from "../../styles/linkCard.module.css";
 
@@ -88,18 +87,16 @@ export function ActivityPreviewCard(props: Props) {
     );
   }
 
-  const config =
-    preview.type && isConnectionType(preview.type)
-      ? CONNECTION_TYPE_CONFIG[preview.type]
-      : undefined;
-  const Icon = config?.icon ?? BiLink;
   return (
     <Card withBorder radius="lg" p="xs">
       <Stack gap={4}>
         <EndLink link={preview.source} />
-        <Group gap={4} wrap="nowrap" c="dimmed">
-          <Icon size={12} aria-hidden />
-          <Text fz="xs">{config?.label ?? "Links to"}</Text>
+        {/* The arrow stands alone when the connection has no type */}
+        <Group gap="xxs" wrap="nowrap">
+          <ThemeIcon size="xs" radius="xl" variant="light" color="gray">
+            <IoArrowDown size={10} aria-hidden />
+          </ThemeIcon>
+          <ConnectionLabel type={preview.type} />
         </Group>
         <EndLink link={preview.target} />
       </Stack>
