@@ -1,10 +1,11 @@
+// First, so our own styles come after Mantine's and win in dev as in builds
+import "@mantine/core/styles.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "../popup/App.tsx";
 import { MantineProvider, v8CssVariablesResolver } from "@mantine/core";
 import { QueryClientProvider } from "@tanstack/react-query";
 import "@fontsource-variable/hanken-grotesk";
-import "@mantine/core/styles.css";
 import "../popup/App.css";
 import { theme } from "../../styles/theme";
 import { queryClient } from "../../lib/queryClient";
