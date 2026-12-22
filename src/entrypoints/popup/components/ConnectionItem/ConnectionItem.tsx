@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Anchor,
   AspectRatio,
   Avatar,
   Badge,
@@ -13,6 +14,7 @@ import {
 } from "@mantine/core";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { type Connection, isConnectionType } from "../../../../lib/connections";
+import { Clamped } from "../AnnotationCard";
 import { CONNECTION_TYPE_CONFIG } from "./connectionTypeConfig";
 import linkClasses from "../../styles/linkCard.module.css";
 import classes from "./ConnectionItem.module.css";
@@ -23,7 +25,10 @@ function humanizeType(type: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A connection of the current page, shown as the page on its other end. */
+/**
+ * A connection of the current page, shown as the page on its other end. The
+ * title's link stretches over the whole card, under the note's "Read more".
+ */
 export function ConnectionItem(props: { connection: Connection }) {
   const { other, type, note, curator } = props.connection;
   const domain = domainFromUrl(other.url);
@@ -34,18 +39,7 @@ export function ConnectionItem(props: { connection: Connection }) {
   const TypeIcon = typeConfig?.icon;
 
   return (
-    <Card
-      component="a"
-      href={other.url}
-      target="_blank"
-      rel="noreferrer"
-      withBorder
-      radius="lg"
-      p="xs"
-      c="inherit"
-      td="none"
-      className={linkClasses.card}
-    >
+    <Card withBorder radius="lg" p="xs" pos="relative">
       <Stack gap={6}>
         <Group
           justify="space-between"
@@ -54,16 +48,24 @@ export function ConnectionItem(props: { connection: Connection }) {
           gap="md"
         >
           <Stack gap={2} align="flex-start" flex={1} miw={0}>
+            <Text c="blue" fw={500} fz="xs" lineClamp={1}>
+              {domain}
+            </Text>
             <Tooltip label={other.url} openDelay={500}>
-              <Text c="blue" fw={500} fz="xs" lineClamp={1}>
-                {domain}
-              </Text>
+              <Anchor
+                href={other.url}
+                target="_blank"
+                rel="noreferrer"
+                underline="never"
+                c="bright"
+                fz="sm"
+                fw={500}
+                lineClamp={2}
+                className={linkClasses.link}
+              >
+                {other.title || other.url}
+              </Anchor>
             </Tooltip>
-            {other.title && (
-              <Text c="bright" fz="sm" fw={500} lineClamp={2}>
-                {other.title}
-              </Text>
-            )}
           </Stack>
           {other.imageUrl && !imageError && (
             <AspectRatio ratio={1}>
@@ -81,9 +83,16 @@ export function ConnectionItem(props: { connection: Connection }) {
 
         {note && (
           <Box className={classes.note}>
-            <Text c="gray" fz="xs" fs="italic" lineClamp={3}>
-              {note}
-            </Text>
+            <Clamped>
+              <Text
+                c="gray"
+                fz="sm"
+                fs="italic"
+                style={{ whiteSpace: "pre-wrap" }}
+              >
+                {note}
+              </Text>
+            </Clamped>
           </Box>
         )}
 

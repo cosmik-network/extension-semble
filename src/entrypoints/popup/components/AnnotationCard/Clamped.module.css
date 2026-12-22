@@ -32,7 +32,10 @@
 }
 
 /* Back in the flow (Mantine hangs it absolutely below the text, into the
-   card's gap). Doubled up to outrank Mantine's rule, which loads later. */
+   card's gap), and above the link that covers a card. Doubled up to outrank
+   Mantine's rule, which loads later. */
 .root .control {
-  position: static;
+  position: relative;
+  inset: auto;
+  z-index: 2;
 }
