@@ -1,9 +1,8 @@
-import { useState } from "react";
 import type { SimilarUrl } from "../../../../lib/library";
 import type { EmptyStateProps } from "../EmptyState";
 import { InfiniteList } from "../InfiniteList";
 import { RelatedItem, RelatedItemSkeleton } from "../RelatedItem";
-import { SaveUrlDrawer, type SaveUrlTarget } from "../SaveUrlDrawer";
+import { useSaveDrawer } from "../SaveUrlDrawer";
 
 /** Structural subset of an infinite-query result of URL pages. */
 interface UrlInfiniteQuery {
@@ -30,8 +29,7 @@ interface UrlResultListProps {
  * {@link RelatedItem}, with one drawer to save or edit any of them.
  */
 export function UrlResultList(props: UrlResultListProps) {
-  const [target, setTarget] = useState<SaveUrlTarget | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const saveDrawer = useSaveDrawer();
 
   return (
     <>
@@ -40,26 +38,12 @@ export function UrlResultList(props: UrlResultListProps) {
         getItems={(page) => page.urls}
         getKey={(item) => item.metadata.url}
         renderItem={(item) => (
-          <RelatedItem
-            item={item}
-            onSave={() => {
-              setTarget({
-                url: item.metadata.url,
-                title: item.metadata.title,
-                inLibrary: item.inLibrary,
-              });
-              setIsOpen(true);
-            }}
-          />
+          <RelatedItem item={item} onSave={() => saveDrawer.open(item)} />
         )}
         renderSkeleton={() => <RelatedItemSkeleton />}
         empty={props.empty}
       />
-      <SaveUrlDrawer
-        target={target}
-        opened={isOpen}
-        onClose={() => setIsOpen(false)}
-      />
+      {saveDrawer.drawer}
     </>
   );
 }

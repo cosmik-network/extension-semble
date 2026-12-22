@@ -62,6 +62,11 @@ export const queryKeys = {
     all: ["notes"] as const,
     byUrl: (url: string) => ["notes", url] as const,
   },
+  notifications: {
+    all: ["notifications"] as const,
+    list: ["notifications", "list"] as const,
+    unreadCount: ["notifications", "unreadCount"] as const,
+  },
   annotations: {
     all: ["annotations"] as const,
     // Prefix-matches every sort/filter, so `forUrl(url)` alone refreshes them

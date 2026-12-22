@@ -45,3 +45,8 @@ export {
   useAnnotationConnections,
   ANNOTATION_CONNECTIONS_PAGE_SIZE,
 } from "./useAnnotationConnections";
+export {
+  useNotifications,
+  NOTIFICATIONS_PAGE_SIZE,
+} from "./useNotifications";
+export { useUnreadCount } from "./useUnreadCount";

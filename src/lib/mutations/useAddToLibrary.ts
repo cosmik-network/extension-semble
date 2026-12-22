@@ -29,9 +29,12 @@ export function useAddToLibrary() {
         queryClient.invalidateQueries({ queryKey: queryKeys.notes.byUrl(variables.url) }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
-        // Search and related results' "Saved" badges may now apply to this URL.
+        // Other lists' "Saved" badges may now apply to this URL.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.similarUrls.all }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications.list,
+        }),
       ]);
     },
   });

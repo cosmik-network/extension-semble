@@ -49,9 +49,9 @@ export type AnnotationSortField = "createdAt" | "updatedAt" | "libraryCount";
 
 export type SortOrder = "asc" | "desc";
 
-// -- wire shapes (module-private; mapped at the boundary below) --
+// -- wire shapes (mapped at the boundary; activity.ts reads them too) --
 
-interface AnnotationCardWire {
+export interface AnnotationCardWire {
   id: string;
   url: string;
   cid: string;
@@ -71,7 +71,7 @@ interface CollectionWire {
   accessType?: "OPEN" | "CLOSED";
 }
 
-interface PaginationWire {
+export interface PaginationWire {
   currentPage: number;
   hasMore: boolean;
 }
@@ -79,7 +79,7 @@ interface PaginationWire {
 type UrlMetadataWire = Parameters<typeof toMetadata>[0];
 
 /** Connection endpoints: a flat URL view, or an annotation card. */
-type ConnectionEndpointWire =
+export type ConnectionEndpointWire =
   | {
       type: "URL";
       url: string;
@@ -90,7 +90,7 @@ type ConnectionEndpointWire =
     }
   | { type: "CARD"; card: AnnotationCardWire };
 
-function toAnnotationCard(card: AnnotationCardWire): AnnotationCard {
+export function toAnnotationCard(card: AnnotationCardWire): AnnotationCard {
   return {
     id: card.id,
     url: card.url,

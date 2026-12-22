@@ -1,5 +1,5 @@
-import { ActionIcon, Group, Tooltip } from "@mantine/core";
-import { FiArrowLeft, FiSearch } from "react-icons/fi";
+import { ActionIcon, Group, Indicator, Tooltip } from "@mantine/core";
+import { FiArrowLeft, FiBell, FiSearch } from "react-icons/fi";
 import { TbSettings } from "react-icons/tb";
 import type { MyProfile } from "../../../../lib/library";
 import { ProfileMenu, ProfileMenuSkeleton } from "../ProfileMenu";
@@ -7,7 +7,10 @@ import sembleLogo from "../../../../assets/semble.svg";
 
 interface AppHeaderProps {
   /** Which top-level view is open. */
-  view: "main" | "search" | "settings";
+  view: "main" | "search" | "activity" | "settings";
+  /** Unread notifications, shown as a dot on the bell. */
+  unreadCount: number;
+  onOpenActivity: () => void;
   onOpenSearch: () => void;
   onOpenSettings: () => void;
   onBack: () => void;
@@ -19,7 +22,7 @@ interface AppHeaderProps {
 
 /**
  * Top bar over the banner: the Semble logo (or a back arrow in a sub-view) on
- * the left; the search/settings actions and profile menu on the right.
+ * the left; the search/notifications/settings actions and profile menu on the right.
  */
 export function AppHeader(props: AppHeaderProps) {
   const isMain = props.view === "main";
@@ -68,6 +71,31 @@ export function AppHeader(props: AppHeaderProps) {
                   onClick={props.onOpenSearch}
                 >
                   <FiSearch size={18} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {isMain && props.profile && (
+              <Tooltip label="Notifications">
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  radius="xl"
+                  aria-label={
+                    props.unreadCount > 0
+                      ? `Notifications, ${props.unreadCount} unread`
+                      : "Notifications"
+                  }
+                  onClick={props.onOpenActivity}
+                >
+                  <Indicator
+                    size={7}
+                    offset={3}
+                    disabled={props.unreadCount === 0}
+                    inline
+                    lh={0}
+                  >
+                    <FiBell size={18} />
+                  </Indicator>
                 </ActionIcon>
               </Tooltip>
             )}

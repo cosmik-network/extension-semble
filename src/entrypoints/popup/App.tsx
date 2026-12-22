@@ -25,6 +25,7 @@ import {
   queryKeys,
   useMyCollections,
   useMyProfile,
+  useUnreadCount,
   useUrlState,
 } from "../../lib/queries";
 import {
@@ -37,6 +38,7 @@ import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
 import { usePassageFocus } from "./hooks/usePassageFocus";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
 import { ApiKeyForm } from "./components/ApiKeyForm";
+import { ActivityView } from "./components/ActivityView";
 import { AnnotationsIntro } from "./components/AnnotationsIntro";
 import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
@@ -55,7 +57,9 @@ type Phase = "loading" | "no-key" | "unsupported" | "error" | "ready";
 
 function App(props: { surface?: "popup" | "sidepanel" }) {
   const surface = props.surface ?? "popup";
-  const [view, setView] = useState<"main" | "search" | "settings">("main");
+  const [view, setView] = useState<
+    "main" | "search" | "activity" | "settings"
+  >("main");
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
 
@@ -73,6 +77,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
   }, [focusedAt]);
   const profile = useMyProfile();
   const hasKey = !!useApiKey();
+  const unreadCount = useUnreadCount({ poll: surface === "sidepanel" });
   const saveAllJob = useSaveAllJob();
   const queryClient = useQueryClient();
 
@@ -128,9 +133,12 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
     !showProgress &&
     hasAnnotationAccess === false &&
     !isIntroDismissed;
-  // Search shares the tall, scrollable height; settings sizes to its content.
+  const showActivity = view === "activity" && hasKey;
+  // Search and activity share the tall, scrollable height; settings sizes to
+  // its content.
   const fixedHeight =
     view === "search" ||
+    showActivity ||
     showIntro ||
     showProgress ||
     (view === "main" && (phase === "loading" || phase === "ready"));
@@ -159,6 +167,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
 
       <AppHeader
         view={view}
+        unreadCount={unreadCount.data ?? 0}
+        onOpenActivity={() => setView("activity")}
         onOpenSearch={() => setView("search")}
         onOpenSettings={openSettings}
         // From a settings page, back returns to the settings index
@@ -189,6 +199,10 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       {view === "search" ? (
         <Stack gap="sm" style={{ flex: 1, minHeight: 0 }}>
           <SearchTab active />
+        </Stack>
+      ) : showActivity ? (
+        <Stack style={{ flex: 1, minHeight: 0 }}>
+          <ActivityView />
         </Stack>
       ) : view === "settings" && hasKey ? (
         <SettingsView
