@@ -33,11 +33,11 @@ export function RelatedItem(props: {
   const domain = domainFromUrl(metadata.url);
   const name = metadata.title || domain;
   const saveIcon = inLibrary ? (
-    <IoMdCheckmark size={16} />
+    <IoMdCheckmark size={18} />
   ) : (
-    <FiPlus size={16} />
+    <FiPlus size={18} />
   );
-  const connectIcon = <TbPlugConnected size={14} />;
+  const connectIcon = <TbPlugConnected size={15} />;
   const [imageError, setImageError] = useState(false);
 
   return (
@@ -104,7 +104,7 @@ export function RelatedItem(props: {
       >
         <Tooltip label={inLibrary ? "Edit" : "Save"}>
           <Button
-            size="compact-sm"
+            size="xs"
             variant="light"
             color="gray"
             aria-label={`${inLibrary ? "Edit" : "Save"} ${name}, ${libraryCount} ${pluralize(libraryCount, "save")}`}
@@ -116,7 +116,7 @@ export function RelatedItem(props: {
         </Tooltip>
         <Tooltip label="Connect to another page">
           <Button
-            size="compact-sm"
+            size="xs"
             variant="light"
             color={isConnected ? "green" : "gray"}
             aria-label={`Connect ${name}, ${connectionCount} ${pluralize(connectionCount, "connection")}${isConnected ? ", including yours" : ""}`}
