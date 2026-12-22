@@ -11,7 +11,8 @@ import type {
   PassageTarget,
 } from "../../../../lib/connectionTargets";
 import { AnnotationPassage } from "../AnnotationCard";
-import { Loose, PageImage, Thumbnail } from "../PassageForms/PassageSource";
+import { Loose, PageImage } from "../PassageForms/PassageSource";
+import { Thumbnail } from "../Thumbnail";
 
 const IMAGE_SIZE = 35;
 

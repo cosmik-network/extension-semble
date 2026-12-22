@@ -1,12 +1,9 @@
-import { useState } from "react";
 import {
   Anchor,
-  AspectRatio,
   Avatar,
   Box,
   Card,
   Group,
-  Image,
   Stack,
   Text,
   Tooltip,
@@ -14,6 +11,7 @@ import {
 import { domainFromUrl } from "../../../../lib/activeTab";
 import type { Connection } from "../../../../lib/connections";
 import { Clamped } from "../AnnotationCard";
+import { Thumbnail } from "../Thumbnail";
 import { ConnectionLabel } from "./ConnectionLabel";
 import linkClasses from "../../styles/linkCard.module.css";
 import classes from "./ConnectionItem.module.css";
@@ -25,7 +23,6 @@ import classes from "./ConnectionItem.module.css";
 export function ConnectionItem(props: { connection: Connection }) {
   const { other, type, note, curator } = props.connection;
   const domain = domainFromUrl(other.url);
-  const [imageError, setImageError] = useState(false);
 
   return (
     <Card withBorder radius="lg" p="xs" pos="relative">
@@ -56,18 +53,7 @@ export function ConnectionItem(props: { connection: Connection }) {
               </Anchor>
             </Tooltip>
           </Stack>
-          {other.imageUrl && !imageError && (
-            <AspectRatio ratio={1}>
-              <Image
-                src={other.imageUrl}
-                alt=""
-                radius="md"
-                w={45}
-                h={45}
-                onError={() => setImageError(true)}
-              />
-            </AspectRatio>
-          )}
+          <Thumbnail src={other.imageUrl} size={45} />
         </Group>
 
         {note && (

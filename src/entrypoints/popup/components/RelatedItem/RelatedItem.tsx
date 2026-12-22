@@ -1,11 +1,8 @@
-import { useState } from "react";
 import {
   Anchor,
-  AspectRatio,
   Button,
   Card,
   Group,
-  Image,
   Stack,
   Text,
   Tooltip,
@@ -17,6 +14,7 @@ import { domainFromUrl } from "../../../../lib/activeTab";
 import type { SimilarUrl } from "../../../../lib/library";
 import { pluralize } from "../../../../lib/text";
 import type { CardActions } from "../CardDrawers";
+import { Thumbnail } from "../Thumbnail";
 import classes from "../../styles/linkCard.module.css";
 
 /**
@@ -37,7 +35,6 @@ export function RelatedItem(props: {
     <FiPlus size={18} />
   );
   const connectIcon = <TbPlugConnected size={15} />;
-  const [imageError, setImageError] = useState(false);
 
   return (
     <Card withBorder radius="lg" p="xs" pos="relative">
@@ -67,18 +64,7 @@ export function RelatedItem(props: {
             </Text>
           )}
         </Stack>
-        {metadata.imageUrl && !imageError && (
-          <AspectRatio ratio={1}>
-            <Image
-              src={metadata.imageUrl}
-              alt=""
-              radius="md"
-              w={45}
-              h={45}
-              onError={() => setImageError(true)}
-            />
-          </AspectRatio>
-        )}
+        <Thumbnail src={metadata.imageUrl} size={45} />
       </Group>
       {/* As on the web app's cards: a check once saved, green once connected,
           and everyone's counts */}

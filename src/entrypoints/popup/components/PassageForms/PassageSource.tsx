@@ -3,13 +3,12 @@ import {
   Card,
   CloseButton,
   Group,
-  Image,
   Skeleton,
   Stack,
   Text,
   ThemeIcon,
 } from "@mantine/core";
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense } from "react";
 import { LuHighlighter } from "react-icons/lu";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import {
@@ -19,36 +18,7 @@ import {
 import { useUrlMetadata } from "../../../../lib/queries";
 import { AnnotationPassage } from "../AnnotationCard";
 import { ErrorBoundary } from "../ErrorBoundary";
-
-/** An image in a small framed square, or the fallback once it fails. */
-export function Thumbnail(props: {
-  src?: string;
-  size: number;
-  fallback?: ReactNode;
-}) {
-  // Remember which src failed, so a new one gets its own try
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = props.src;
-  if (!src || failedSrc === src) return props.fallback ?? null;
-  return (
-    <Card
-      p={0}
-      radius="md"
-      withBorder
-      w={props.size}
-      h={props.size}
-      style={{ flexShrink: 0 }}
-    >
-      <Image
-        src={src}
-        alt=""
-        h="100%"
-        fit="cover"
-        onError={() => setFailedSrc(src)}
-      />
-    </Card>
-  );
-}
+import { Thumbnail } from "../Thumbnail";
 
 /** The page's social image, or the fallback when it has none. */
 export function PageImage(props: {

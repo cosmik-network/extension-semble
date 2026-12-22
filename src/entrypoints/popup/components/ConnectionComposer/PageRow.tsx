@@ -1,7 +1,8 @@
 import { Badge, Card, CloseButton, Group, Stack, Text } from "@mantine/core";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { useUrlMetadata } from "../../../../lib/queries";
-import { Loose, Thumbnail } from "../PassageForms/PassageSource";
+import { Loose } from "../PassageForms/PassageSource";
+import { Thumbnail } from "../Thumbnail";
 
 interface Props {
   url: string;

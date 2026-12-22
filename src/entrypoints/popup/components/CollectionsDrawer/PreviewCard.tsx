@@ -24,14 +24,17 @@ export function PreviewCard(props: { card: CollectionPreviewCard }) {
     <Box w={PREVIEW_CARD_WIDTH} miw={PREVIEW_CARD_WIDTH}>
       <AspectRatio ratio={16 / 9}>
         {card.imageUrl && !imageError ? (
-          <Image
-            src={card.imageUrl}
-            alt=""
-            radius="md"
-            fit="cover"
-            draggable={false}
-            onError={() => setImageError(true)}
-          />
+          <Card p={0} radius="md" withBorder>
+            <Image
+              src={card.imageUrl}
+              alt=""
+              w="100%"
+              h="100%"
+              fit="cover"
+              draggable={false}
+              onError={() => setImageError(true)}
+            />
+          </Card>
         ) : (
           <Card p="xs" radius="md" withBorder>
             <Center my="auto">
