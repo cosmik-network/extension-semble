@@ -222,11 +222,13 @@ function TargetSearch(props: {
 
   // The selection is by position, so it starts over whenever rows may have
   // moved: unselected, so arrow down begins at the top. With a link typed, its
-  // own row is selected so Enter takes it
+  // own row is selected so Enter takes it. Closing clears the selection, so
+  // reopening picks it again
   useEffect(() => {
+    if (!isOpen) return;
     if (typedLink) combobox.selectOption(Math.max(matchIndex, 0));
     else combobox.resetSelectedOption();
-  }, [resultsHead, input, typedLink, matchIndex]);
+  }, [isOpen, resultsHead, input, typedLink, matchIndex]);
 
   const whose = scope === "mine" ? "your library" : "Semble";
   const noMatch = isCards
