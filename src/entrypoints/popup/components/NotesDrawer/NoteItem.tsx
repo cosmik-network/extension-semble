@@ -1,42 +1,53 @@
-import { Anchor, Avatar, Group, Paper, Stack, Text } from "@mantine/core";
+import { Anchor, Avatar, Card, Group, Stack, Text } from "@mantine/core";
 import type { UrlNote } from "../../../../lib/notes";
 import { sembleProfileUrl } from "../../../../lib/sembleWeb";
 import { getRelativeTime } from "../../../../lib/time";
 import { Clamped } from "../AnnotationCard";
 
-export function NoteItem(props: { note: UrlNote; isMine: boolean }) {
+/** Someone's note, as on the web app's notes tab: the text, then who and when. */
+export function NoteItem(props: { note: UrlNote }) {
   const { author, text, createdAt } = props.note;
+  const profileUrl = sembleProfileUrl(author.handle);
   return (
-    <Paper bg="var(--mantine-color-gray-light)" radius="lg" py={10} px={12}>
-      <Group gap={8} wrap="nowrap" align="flex-start">
-        <Avatar
-          src={author.avatarUrl?.replace("avatar", "avatar_thumbnail")}
-          name={author.name || author.handle}
-          alt=""
-          size={28}
-        />
-        <Stack gap={4} flex={1} miw={0}>
-          <Text fz="sm" c="dimmed" lineClamp={1}>
+    <Card withBorder radius="lg" p="sm">
+      <Stack>
+        <Clamped lines={9}>
+          <Text fz="sm" fs="italic" style={{ whiteSpace: "pre-wrap" }}>
+            {text}
+          </Text>
+        </Clamped>
+        <Group gap="xs" wrap="nowrap">
+          <Avatar
+            component="a"
+            href={profileUrl}
+            target="_blank"
+            rel="noreferrer"
+            // The name beside it is the same link
+            tabIndex={-1}
+            aria-hidden
+            src={author.avatarUrl?.replace("avatar", "avatar_thumbnail")}
+            name={author.name || author.handle}
+            alt=""
+            size="sm"
+          />
+          <Group gap={4} wrap="nowrap" miw={0}>
             <Anchor
-              href={sembleProfileUrl(author.handle)}
+              href={profileUrl}
               target="_blank"
               rel="noreferrer"
-              inherit
-              fw={600}
+              fz="sm"
+              fw={500}
               c="bright"
+              lineClamp={1}
             >
-              {props.isMine ? "You" : author.name || `@${author.handle}`}
+              {author.name || `@${author.handle}`}
             </Anchor>
-            {" · "}
-            {getRelativeTime(createdAt)}
-          </Text>
-          <Clamped>
-            <Text fz="sm" c="bright" style={{ whiteSpace: "pre-wrap" }}>
-              {text}
+            <Text fz="sm" c="gray" flex="none">
+              · {getRelativeTime(createdAt)}
             </Text>
-          </Clamped>
-        </Stack>
-      </Group>
-    </Paper>
+          </Group>
+        </Group>
+      </Stack>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { MdOutlineStickyNote2 } from "react-icons/md";
-import { useMyProfile, useUrlNotes } from "../../../../lib/queries";
+import { useUrlNotes } from "../../../../lib/queries";
 import { BottomDrawer } from "../BottomDrawer";
 import { InfiniteList } from "../InfiniteList";
 import { NoteItem } from "./NoteItem";
@@ -15,7 +15,6 @@ export function NotesDrawer(props: {
   onClose: () => void;
 }) {
   const query = useUrlNotes(props.url, { enabled: props.opened });
-  const myId = useMyProfile().data?.id;
 
   return (
     <BottomDrawer
@@ -27,9 +26,7 @@ export function NotesDrawer(props: {
         query={query}
         getItems={(page) => page.notes}
         getKey={(note) => note.id}
-        renderItem={(note) => (
-          <NoteItem note={note} isMine={note.author.id === myId} />
-        )}
+        renderItem={(note) => <NoteItem note={note} />}
         empty={{
           icon: MdOutlineStickyNote2,
           message: "No notes on this page yet",
