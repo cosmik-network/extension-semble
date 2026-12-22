@@ -35,7 +35,6 @@ export function useAddToLibrary() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.notifications.list,
         }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.feed.following }),
       ]);
     },
   });

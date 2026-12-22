@@ -63,9 +63,6 @@ export const queryKeys = {
     all: ["notes"] as const,
     byUrl: (url: string) => ["notes", url] as const,
   },
-  feed: {
-    following: ["feed", "following"] as const,
-  },
   notifications: {
     all: ["notifications"] as const,
     list: ["notifications", "list"] as const,

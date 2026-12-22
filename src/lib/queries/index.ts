@@ -51,4 +51,3 @@ export {
 } from "./useNotifications";
 export { useUnreadCount } from "./useUnreadCount";
 export { useIsFollowing } from "./useIsFollowing";
-export { useFollowingFeed, FEED_PAGE_SIZE } from "./useFollowingFeed";

@@ -13,8 +13,8 @@ import {
 } from "./sembleWeb";
 
 /**
- * What someone did on Semble, in the one shape that notifications (and any
- * other activity list) are mapped to, so they share a row.
+ * What someone did on Semble: the shape a notification is mapped to for its
+ * row.
  */
 export interface Activity {
   id: string;

@@ -6,7 +6,7 @@ import { queryKeys } from "./queryKeys";
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 /** Infinite list of the signed-in user's notifications, newest first. */
-export function useNotifications(options?: { enabled?: boolean }) {
+export function useNotifications() {
   return useInfiniteQuery({
     queryKey: queryKeys.notifications.list,
     queryFn: ({ pageParam }) =>
@@ -14,7 +14,7 @@ export function useNotifications(options?: { enabled?: boolean }) {
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.page + 1 : undefined,
-    enabled: hasApiKey() && (options?.enabled ?? true),
+    enabled: hasApiKey(),
     // The side panel stays open, so each visit asks what's new
     refetchOnMount: "always",
   });

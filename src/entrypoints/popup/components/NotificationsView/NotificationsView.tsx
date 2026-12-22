@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Stack } from "@mantine/core";
+import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { FiBell } from "react-icons/fi";
 import { describeError } from "../../../../lib/errors";
 import {
@@ -21,8 +21,8 @@ import { InfiniteList } from "../InfiniteList";
  * The user's notifications. Loading them marks them read, rather than leaving
  * the view: the popup can close without running any cleanup.
  */
-export function NotificationsTab(props: { active: boolean }) {
-  const query = useNotifications({ enabled: props.active });
+export function NotificationsView() {
+  const query = useNotifications();
   const unreadCount = useUnreadCount().data ?? 0;
   const myId = useMyProfile().data?.id;
   const { mutate: markRead } = useMarkNotificationsRead();
@@ -33,7 +33,6 @@ export function NotificationsTab(props: { active: boolean }) {
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
   const markedIds = useRef(new Set<string>());
   useEffect(() => {
-    if (!props.active) return;
     const ids = (query.data?.pages ?? [])
       .flatMap((page) => page.notifications)
       .filter((item) => !item.isRead && !markedIds.current.has(item.id))
@@ -42,36 +41,41 @@ export function NotificationsTab(props: { active: boolean }) {
     for (const id of ids) markedIds.current.add(id);
     setNewIds((prev) => new Set([...prev, ...ids]));
     markRead(ids);
-  }, [props.active, query.data, markRead]);
+  }, [query.data, markRead]);
 
   const errorText = markAllRead.error
     ? describeError(markAllRead.error)
     : undefined;
 
   return (
-    <Stack gap="xs" h="100%">
+    <Stack gap="sm" flex={1} mih={0}>
+      {/* As tall as the button, so the list stays put when that goes */}
+      <Group justify="space-between" wrap="nowrap" gap="xs" mih={26} flex="none">
+        <Text component="h2" fw={600} fz="lg">
+          Notifications
+        </Text>
+        {/* Older ones, on pages not loaded yet, stay unread until this */}
+        {unreadCount > 0 && (
+          <Button
+            size="compact-sm"
+            variant="light"
+            color="gray"
+            flex="none"
+            loading={markAllRead.isPending}
+            onClick={() =>
+              markAllRead.mutate(undefined, {
+                onSuccess: () => setNewIds(new Set()),
+              })
+            }
+          >
+            Mark all as read
+          </Button>
+        )}
+      </Group>
       {errorText && (
         <Alert color="red" variant="light" style={{ flexShrink: 0 }}>
           {errorText}
         </Alert>
-      )}
-      {/* Older ones, on pages not loaded yet, stay unread until this */}
-      {unreadCount > 0 && (
-        <Button
-          size="compact-sm"
-          variant="light"
-          color="gray"
-          ml="auto"
-          flex="none"
-          loading={markAllRead.isPending}
-          onClick={() =>
-            markAllRead.mutate(undefined, {
-              onSuccess: () => setNewIds(new Set()),
-            })
-          }
-        >
-          Mark all as read
-        </Button>
       )}
       <InfiniteList
         query={query}

@@ -25,7 +25,6 @@ export function useCreateConnection() {
           queryKeys.search.all,
           queryKeys.similarUrls.all,
           queryKeys.notifications.list,
-          queryKeys.feed.following,
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
         ...urls.flatMap((url) => [
           queryClient.invalidateQueries({

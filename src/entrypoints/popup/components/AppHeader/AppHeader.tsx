@@ -7,10 +7,10 @@ import sembleLogo from "../../../../assets/semble.svg";
 
 interface AppHeaderProps {
   /** Which top-level view is open. */
-  view: "main" | "search" | "activity" | "settings";
+  view: "main" | "search" | "notifications" | "settings";
   /** Unread notifications, shown as a dot on the bell. */
   unreadCount: number;
-  onOpenActivity: () => void;
+  onOpenNotifications: () => void;
   onOpenSearch: () => void;
   onOpenSettings: () => void;
   onBack: () => void;
@@ -75,7 +75,7 @@ export function AppHeader(props: AppHeaderProps) {
               </Tooltip>
             )}
             {isMain && props.profile && (
-              <Tooltip label="Notifications and following">
+              <Tooltip label="Notifications">
                 <ActionIcon
                   variant="subtle"
                   color="gray"
@@ -85,7 +85,7 @@ export function AppHeader(props: AppHeaderProps) {
                       ? `Notifications, ${props.unreadCount} unread`
                       : "Notifications"
                   }
-                  onClick={props.onOpenActivity}
+                  onClick={props.onOpenNotifications}
                 >
                   <Indicator
                     size={7}

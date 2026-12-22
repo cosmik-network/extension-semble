@@ -38,7 +38,7 @@ import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
 import { usePassageFocus } from "./hooks/usePassageFocus";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
 import { ApiKeyForm } from "./components/ApiKeyForm";
-import { ActivityView } from "./components/ActivityView";
+import { NotificationsView } from "./components/NotificationsView";
 import { AnnotationsIntro } from "./components/AnnotationsIntro";
 import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
@@ -58,7 +58,7 @@ type Phase = "loading" | "no-key" | "unsupported" | "error" | "ready";
 function App(props: { surface?: "popup" | "sidepanel" }) {
   const surface = props.surface ?? "popup";
   const [view, setView] = useState<
-    "main" | "search" | "activity" | "settings"
+    "main" | "search" | "notifications" | "settings"
   >("main");
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
@@ -133,12 +133,12 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
     !showProgress &&
     hasAnnotationAccess === false &&
     !isIntroDismissed;
-  const showActivity = view === "activity" && hasKey;
-  // Search and activity share the tall, scrollable height; settings sizes to
+  const showNotifications = view === "notifications" && hasKey;
+  // Search and notifications share the tall, scrollable height; settings sizes to
   // its content.
   const fixedHeight =
     view === "search" ||
-    showActivity ||
+    showNotifications ||
     showIntro ||
     showProgress ||
     (view === "main" && (phase === "loading" || phase === "ready"));
@@ -168,7 +168,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       <AppHeader
         view={view}
         unreadCount={unreadCount.data ?? 0}
-        onOpenActivity={() => setView("activity")}
+        onOpenNotifications={() => setView("notifications")}
         onOpenSearch={() => setView("search")}
         onOpenSettings={openSettings}
         // From a settings page, back returns to the settings index
@@ -200,10 +200,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
         <Stack gap="sm" style={{ flex: 1, minHeight: 0 }}>
           <SearchTab active />
         </Stack>
-      ) : showActivity ? (
-        <Stack style={{ flex: 1, minHeight: 0 }}>
-          <ActivityView />
-        </Stack>
+      ) : showNotifications ? (
+        <NotificationsView />
       ) : view === "settings" && hasKey ? (
         <SettingsView
           section={settingsSection}
