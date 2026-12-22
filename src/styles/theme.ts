@@ -75,7 +75,7 @@ export const theme = createTheme({
     ],
   },
   fontFamily:
-    "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
+    "Hanken Grotesk Variable, Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
   defaultRadius: "md",
   spacing: {
     xxs: "5px",
