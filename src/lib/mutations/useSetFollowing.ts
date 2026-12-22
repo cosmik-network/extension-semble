@@ -11,7 +11,7 @@ export function useSetFollowing(userId: string) {
     onMutate: async (next) => {
       // A read already in flight would overwrite this with the old state
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<boolean | null>(queryKey);
+      const previous = queryClient.getQueryData<boolean>(queryKey);
       queryClient.setQueryData(queryKey, next);
       return { previous };
     },

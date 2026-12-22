@@ -13,13 +13,15 @@ interface Props {
 
 /** Follows or unfollows someone. Renders nothing until the state is known. */
 export function FollowButton(props: Props) {
-  const isFollowing = useIsFollowing(props.user.id, {
+  const query = useIsFollowing(props.user.id, {
     initial: props.initial,
     enabled: props.enabled,
-  }).data;
+  });
+  // Couldn't tell: offer Follow, which does nothing if you already do
+  const isFollowing = query.data ?? (query.isError ? false : undefined);
   const follow = useSetFollowing(props.user.id);
 
-  if (isFollowing == null) return null;
+  if (isFollowing === undefined) return null;
 
   // Undefined for a scope-missing rejection, which the reconnect notice owns
   const errorText = follow.error ? describeError(follow.error) : undefined;
