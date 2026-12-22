@@ -3,6 +3,9 @@
 const SEMBLE_WEB_URL =
   import.meta.env.VITE_SEMBLE_WEB_URL ?? "https://semble.so";
 
+/** The web app's list of people to follow. */
+export const SEMBLE_PEOPLE_URL = `${SEMBLE_WEB_URL}/explore/profiles`;
+
 const SEMBLE_WEB_ORIGINS = new Set(
   [
     SEMBLE_WEB_URL,

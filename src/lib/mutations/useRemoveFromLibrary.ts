@@ -28,6 +28,7 @@ export function useRemoveFromLibrary() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.notifications.list,
         }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.feed.following }),
       ]);
     },
   });

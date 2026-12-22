@@ -75,7 +75,7 @@ export function AppHeader(props: AppHeaderProps) {
               </Tooltip>
             )}
             {isMain && props.profile && (
-              <Tooltip label="Notifications">
+              <Tooltip label="Notifications and following">
                 <ActionIcon
                   variant="subtle"
                   color="gray"

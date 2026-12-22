@@ -18,5 +18,11 @@ export function useSetFollowing(userId: string) {
     onError: (_error, _next, context) => {
       queryClient.setQueryData(queryKey, context?.previous);
     },
+    onSuccess: () => {
+      // Their activity joins or leaves the feed
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.feed.following,
+      });
+    },
   });
 }
