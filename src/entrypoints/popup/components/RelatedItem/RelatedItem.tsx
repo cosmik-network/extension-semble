@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Anchor,
   AspectRatio,
-  Badge,
   Button,
   Card,
   Group,
@@ -44,21 +43,9 @@ export function RelatedItem(props: {
     <Card withBorder radius="lg" p="xs" pos="relative">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
         <Stack gap={0} flex={1} miw={0}>
-          <Group gap={4} wrap="nowrap">
-            <Text c="blue" fw={500} fz="xs" lineClamp={1}>
-              {domain}
-            </Text>
-            {inLibrary && (
-              <Badge
-                size="xs"
-                color="green"
-                variant="light"
-                style={{ flexShrink: 0 }}
-              >
-                Saved
-              </Badge>
-            )}
-          </Group>
+          <Text c="blue" fw={500} fz="xs" lineClamp={1}>
+            {domain}
+          </Text>
           <Tooltip label={metadata.url} openDelay={500}>
             <Anchor
               href={metadata.url}
