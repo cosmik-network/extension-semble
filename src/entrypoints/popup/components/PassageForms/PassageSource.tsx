@@ -1,6 +1,7 @@
 import {
   Anchor,
   Card,
+  CloseButton,
   Group,
   Image,
   Skeleton,
@@ -19,22 +20,48 @@ import { useUrlMetadata } from "../../../../lib/queries";
 import { AnnotationPassage } from "../AnnotationCard";
 import { ErrorBoundary } from "../ErrorBoundary";
 
-/** The page's social image, or nothing once it fails or there is none. */
-function PageImage(props: { url: string; fallback?: ReactNode }) {
-  const imageUrl = useUrlMetadata(props.url).data.imageUrl;
-  // Remember which src failed, so a new imageUrl gets its own try
+/** An image in a small framed square, or the fallback once it fails. */
+export function Thumbnail(props: {
+  src?: string;
+  size: number;
+  fallback?: ReactNode;
+}) {
+  // Remember which src failed, so a new one gets its own try
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  if (!imageUrl || failedSrc === imageUrl) return props.fallback ?? null;
+  const src = props.src;
+  if (!src || failedSrc === src) return props.fallback ?? null;
   return (
-    <Card p={0} radius="md" withBorder w={45} h={45} style={{ flexShrink: 0 }}>
+    <Card
+      p={0}
+      radius="md"
+      withBorder
+      w={props.size}
+      h={props.size}
+      style={{ flexShrink: 0 }}
+    >
       <Image
-        src={imageUrl}
+        src={src}
         alt=""
         h="100%"
         fit="cover"
-        onError={() => setFailedSrc(imageUrl)}
+        onError={() => setFailedSrc(src)}
       />
     </Card>
+  );
+}
+
+/** The page's social image, or the fallback when it has none. */
+export function PageImage(props: {
+  url: string;
+  size?: number;
+  fallback?: ReactNode;
+}) {
+  return (
+    <Thumbnail
+      src={useUrlMetadata(props.url).data.imageUrl}
+      size={props.size ?? 45}
+      fallback={props.fallback}
+    />
   );
 }
 
@@ -49,7 +76,7 @@ function PageTitle(props: { url: string }) {
 }
 
 /** Metadata loads on its own: a failure just leaves it out. */
-function Loose(props: { children: ReactNode; fallback: ReactNode }) {
+export function Loose(props: { children: ReactNode; fallback: ReactNode }) {
   return (
     <ErrorBoundary fallback={props.fallback}>
       <Suspense fallback={props.fallback}>{props.children}</Suspense>
@@ -114,7 +141,11 @@ export function SaveSource(props: { passage: Passage }) {
  * The passage filling a connection slot, as in the web app's connection
  * drawer: the page's image, the quote on one line, and where it's from.
  */
-export function ConnectSource(props: { passage: Passage }) {
+export function ConnectSource(props: {
+  passage: Pick<Passage, "url" | "selectors">;
+  /** Offers a button taking it out of the slot. */
+  onRemove?: () => void;
+}) {
   const url = props.passage.url;
   const icon = (
     <ThemeIcon variant="light" color="gray" size={45} radius="md">
@@ -139,6 +170,13 @@ export function ConnectSource(props: { passage: Passage }) {
             </Text>
           </Group>
         </Stack>
+        {props.onRemove && (
+          <CloseButton
+            radius="xl"
+            aria-label="Remove annotation"
+            onClick={props.onRemove}
+          />
+        )}
       </Group>
     </Card>
   );

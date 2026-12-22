@@ -1,13 +1,38 @@
-/* Clickable picker rows (search results / "Use this URL"): flat by default,
-   tinted on hover. */
-.option {
-    /* Padding is set via the component's p props — Mantine's UnstyledButton
-       reset (padding: 0) has equal specificity and would override it here. */
-    width: 100%;
-    border-radius: var(--mantine-radius-md);
-    transition: background-color 100ms ease;
+/* The search dropdown, as in the web app's UrlSearchInput */
+.options {
+  padding: 4px;
+}
 
-    &:hover {
-        background-color: var(--mantine-color-gray-light);
+.option {
+  padding: 5px;
+  /* The dropdown's radius less the list's 4px padding */
+  border-radius: calc(var(--mantine-radius-lg) - 4px);
+
+  /* Selected by arrow keys: light gray rather than the primary colour. Dark
+     uses dark-5, since dark-6 is the dropdown's own background */
+  &[data-combobox-selected] {
+    color: inherit;
+
+    @mixin light {
+      background-color: var(--mantine-color-gray-0);
     }
+
+    @mixin dark {
+      background-color: var(--mantine-color-dark-5);
+    }
+  }
+}
+
+/* An option moved to by arrow keys lands clear of useScrollFade's 38px fade */
+.list {
+  scroll-padding-block: 38px;
+}
+
+/* What to search on the left, whose on the right, below the results */
+.filters {
+  border-top: 1px solid var(--mantine-color-gray-2);
+
+  @mixin dark {
+    border-top-color: var(--mantine-color-dark-4);
+  }
 }

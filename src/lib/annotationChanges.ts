@@ -21,6 +21,8 @@ export function listenForAnnotationChanges(
     void queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.urlStats.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.savers.all });
+    // Your recent cards, listed when connecting, include annotations.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.search.all });
   };
   browser.runtime.onMessage.addListener(listener);
   return () => browser.runtime.onMessage.removeListener(listener);

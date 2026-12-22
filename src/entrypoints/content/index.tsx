@@ -33,6 +33,7 @@ import "@mantine/core/styles/Skeleton.css";
 import "@mantine/core/styles/Spoiler.css";
 import "@mantine/core/styles/ThemeIcon.css";
 import "@mantine/core/styles/Tooltip.css";
+import "@mantine/core/styles/VisuallyHidden.css";
 import {
   MantineProvider,
   Portal,

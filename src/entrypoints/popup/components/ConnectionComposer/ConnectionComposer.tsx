@@ -1,12 +1,9 @@
 import { useState } from "react";
 import {
   Alert,
-  Badge,
   Button,
-  Card,
   Divider,
   Group,
-  Image,
   ScrollArea,
   Stack,
   Text,
@@ -15,16 +12,23 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { BiSolidChevronDown } from "react-icons/bi";
 import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
-import { domainFromUrl, faviconUrl } from "../../../../lib/activeTab";
-import type { ConnectionType } from "../../../../lib/connections";
+import type {
+  ConnectionEndpoint,
+  ConnectionType,
+} from "../../../../lib/connections";
+import type { ConnectionTarget } from "../../../../lib/connectionTargets";
 import { describeError } from "../../../../lib/errors";
 import type { UrlMetadata } from "../../../../lib/library";
-import { useCreateConnection } from "../../../../lib/mutations";
+import {
+  useCreateConnection,
+  useResolvePassageCard,
+} from "../../../../lib/mutations";
 import { queryKeys } from "../../../../lib/queries/queryKeys";
 import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem";
 import { NoteEditor } from "../NoteEditor";
 import { ConnectionTypeSelector } from "./ConnectionTypeSelector";
-import { TargetPicker, type SelectedTarget } from "./TargetPicker";
+import { PageRow } from "./PageRow";
+import { TargetPicker } from "./TargetPicker";
 
 interface Props {
   url: string;
@@ -34,7 +38,7 @@ interface Props {
    */
   metadata?: UrlMetadata;
   /** The other end to start with; it can still be swapped for another. */
-  initialTarget?: SelectedTarget;
+  initialTarget?: ConnectionTarget;
   onClose: () => void;
   /** Called after a connection is successfully created (distinct from cancel). */
   onCreated: () => void;
@@ -58,7 +62,7 @@ function normalizeUrl(url: string): string {
  */
 export function ConnectionComposer(props: Props) {
   const [flipped, setFlipped] = useState(false);
-  const [target, setTarget] = useState<SelectedTarget | undefined>(
+  const [target, setTarget] = useState<ConnectionTarget | undefined>(
     props.initialTarget,
   );
   const [connectionType, setConnectionType] =
@@ -66,7 +70,9 @@ export function ConnectionComposer(props: Props) {
   const [note, setNote] = useState("");
 
   const createConnection = useCreateConnection();
-  useDrawerBusy(createConnection.isPending);
+  const resolveCard = useResolvePassageCard();
+  const isPending = resolveCard.isPending || createConnection.isPending;
+  useDrawerBusy(isPending);
 
   // Cache-only read: the main view's card loads this page's metadata (it may
   // still be in flight, in which case this falls back to the bare URL).
@@ -78,70 +84,68 @@ export function ConnectionComposer(props: Props) {
     );
 
   const samePage =
-    !!target && normalizeUrl(target.url) === normalizeUrl(props.url);
+    !!target &&
+    // A passage can connect to its own page
+    !target.passage &&
+    normalizeUrl(target.url) === normalizeUrl(props.url);
   const canSubmit = !!target && !samePage;
+
+  // An error is about the target it was for, and the attempt it came from
+  function clearErrors() {
+    resolveCard.reset();
+    createConnection.reset();
+  }
+
+  function changeTarget(next: ConnectionTarget | undefined) {
+    if (isPending) return;
+    clearErrors();
+    setTarget(next);
+  }
 
   async function handleSubmit() {
     if (!target) return;
+    clearErrors();
     try {
+      const pageEnd: ConnectionEndpoint = { type: "URL", value: props.url };
+      const targetEnd: ConnectionEndpoint = target.passage
+        ? {
+            type: "CARD",
+            value: await resolveCard.mutateAsync(target.passage),
+          }
+        : { type: "URL", value: target.url };
       await createConnection.mutateAsync({
-        sourceUrl: flipped ? target.url : props.url,
-        targetUrl: flipped ? props.url : target.url,
+        source: flipped ? targetEnd : pageEnd,
+        target: flipped ? pageEnd : targetEnd,
         connectionType,
         note,
       });
       props.onCreated();
     } catch {
-      // Surfaced via createConnection.error.
+      // Surfaced via the mutations' error state.
     }
   }
 
   const currentPageRow = (
-    <Card withBorder radius="lg" p="xs">
-      <Group gap="xs" wrap="nowrap">
-        {pageMetadata?.imageUrl ? (
-          <Image
-            src={pageMetadata.imageUrl}
-            alt=""
-            radius="md"
-            w={32}
-            h={32}
-            style={{ flexShrink: 0 }}
-          />
-        ) : (
-          <Image src={faviconUrl(props.url, 32)} alt="" w={16} h={16} />
-        )}
-        <Stack gap={0} flex={1} miw={0}>
-          <Text fw={500} c="bright" fz="sm" lineClamp={1}>
-            {pageMetadata?.title ?? props.url}
-          </Text>
-          <Group gap={4} wrap="nowrap">
-            <Text c="gray" fz="xs" lineClamp={1}>
-              {domainFromUrl(props.url)}
-            </Text>
-            {!props.metadata && (
-              <Badge
-                size="xs"
-                variant="light"
-                color="gray"
-                style={{ flexShrink: 0 }}
-              >
-                This page
-              </Badge>
-            )}
-          </Group>
-        </Stack>
-      </Group>
-    </Card>
+    <PageRow
+      url={props.url}
+      title={pageMetadata?.title}
+      imageUrl={pageMetadata?.imageUrl}
+      isCurrent={!props.metadata}
+    />
   );
 
-  const targetRow = <TargetPicker selected={target} onSelect={setTarget} />;
+  const targetRow = (
+    <TargetPicker
+      label={flipped ? "From" : "To"}
+      selected={target}
+      onSelect={changeTarget}
+    />
+  );
 
   // Undefined for a scope-missing rejection — the reconnect notice at the top
   // of the UI owns it, so no inline error renders.
-  const errorText = createConnection.error
-    ? describeError(createConnection.error)
-    : undefined;
+  const error = resolveCard.error ?? createConnection.error;
+  const errorText = error ? describeError(error) : undefined;
 
   return (
     <Stack gap="sm" h="100%">
@@ -201,7 +205,7 @@ export function ConnectionComposer(props: Props) {
           radius="md"
           variant="light"
           color="gray"
-          disabled={createConnection.isPending}
+          disabled={isPending}
           onClick={props.onClose}
         >
           Cancel
@@ -209,7 +213,7 @@ export function ConnectionComposer(props: Props) {
         <Button
           radius="md"
           style={{ flex: 1 }}
-          loading={createConnection.isPending}
+          loading={isPending}
           disabled={!canSubmit}
           onClick={() => void handleSubmit()}
         >

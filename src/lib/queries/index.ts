@@ -10,6 +10,10 @@ export { useUrlMetadata } from "./useUrlMetadata";
 export { useUrlStats } from "./useUrlStats";
 export { useSimilarUrls, SIMILAR_URLS_PAGE_SIZE } from "./useSimilarUrls";
 export { useSembleSearch, SEARCH_PAGE_SIZE } from "./useSembleSearch";
+export {
+  useTargetCardSearch,
+  useTargetCollectionSearch,
+} from "./useTargetSearch";
 export { useConnections, CONNECTIONS_PAGE_SIZE } from "./useConnections";
 export { useUrlSavers, SAVERS_PAGE_SIZE } from "./useUrlSavers";
 export { useUrlNotes, URL_NOTES_PAGE_SIZE } from "./useUrlNotes";

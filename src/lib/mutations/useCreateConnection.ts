@@ -13,12 +13,10 @@ export function useCreateConnection() {
   return useMutation({
     mutationFn: createConnection,
     onSuccess: (_connectionId, variables) => {
-      const urls =
-        "source" in variables
-          ? [variables.source, variables.target].flatMap((end) =>
-              end.type === "URL" ? [end.value] : [],
-            )
-          : [variables.sourceUrl, variables.targetUrl];
+      const ends = [variables.source, variables.target];
+      const urls = ends.flatMap((end) =>
+        end.type === "URL" ? [end.value] : [],
+      );
       // Not waited for: refetching every page of every list would hold the
       // form open long after the save
       void Promise.all([
@@ -37,7 +35,7 @@ export function useCreateConnection() {
             queryKey: queryKeys.urlStats.byUrl(url),
           }),
         ]),
-        ...("source" in variables
+        ...(ends.some((end) => end.type === "CARD")
           ? [
               // Passage connection counts and "connected" states changed.
               queryClient.invalidateQueries({

@@ -4,6 +4,7 @@ import {
   Divider,
   Group,
   Stack,
+  Text,
   ThemeIcon,
 } from "@mantine/core";
 import { useState } from "react";
@@ -16,18 +17,15 @@ import type {
   ConnectionEndpoint,
   ConnectionType,
 } from "../../../../lib/connections";
+import type { ConnectionTarget } from "../../../../lib/connectionTargets";
 import { describeError } from "../../../../lib/errors";
 import {
-  useAddAnnotation,
   useCreateConnection,
+  useResolvePassageCard,
 } from "../../../../lib/mutations";
-import { useAnnotationLibraryStatus } from "../../../../lib/queries";
 import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { ConnectionTypeSelector } from "../ConnectionComposer/ConnectionTypeSelector";
-import {
-  TargetPicker,
-  type SelectedTarget,
-} from "../ConnectionComposer/TargetPicker";
+import { TargetPicker } from "../ConnectionComposer/TargetPicker";
 import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem/connectionTypeConfig";
 import { NoteEditor } from "../NoteEditor";
 import { ConnectSource } from "./PassageSource";
@@ -38,50 +36,62 @@ interface Props {
 }
 
 /**
- * Connects a passage to another page, laid out like the popup's composer and
+ * Connects a passage to another page or passage, laid out like the popup's composer and
  * the web app's connection drawer: source, the type/swap pill, the target,
  * then a note. Annotations connect by your own card on them, so one is saved
  * first if you haven't annotated the passage yet.
  */
 export function ConnectPassageForm(props: Props) {
-  const quote = passageQuote(props.passage);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [target, setTarget] = useState<SelectedTarget | undefined>();
+  const [target, setTarget] = useState<ConnectionTarget | undefined>();
   const [connectionType, setConnectionType] =
     useState<ConnectionType>("RELATED");
   const [note, setNote] = useState("");
 
-  const status = useAnnotationLibraryStatus(props.passage.url, quote);
-  // The card saved for a first try whose connection then failed, so a retry
-  // connects it instead of saving another
-  const [savedCardId, setSavedCardId] = useState<string | undefined>();
-  const addAnnotation = useAddAnnotation();
+  const resolveCard = useResolvePassageCard();
   const createConnection = useCreateConnection();
-  const isPending = addAnnotation.isPending || createConnection.isPending;
+  const isPending = resolveCard.isPending || createConnection.isPending;
   useDrawerBusy(isPending);
 
-  const error = status.error ?? addAnnotation.error ?? createConnection.error;
+  const isSamePassage =
+    !!target?.passage &&
+    target.url === props.passage.url &&
+    passageQuote(target.passage) === passageQuote(props.passage);
+
+  const error = resolveCard.error ?? createConnection.error;
   const errorText = error
     ? (describeError(error) ?? "Reconnect Semble from the extension to connect.")
     : undefined;
 
+  // An error is about the target it was for, and the attempt it came from
+  function clearErrors() {
+    resolveCard.reset();
+    createConnection.reset();
+  }
+
+  function changeTarget(next: ConnectionTarget | undefined) {
+    if (isPending) return;
+    clearErrors();
+    setTarget(next);
+  }
+
   async function handleSubmit() {
-    // Only once it's known whether you have a card: guessing "no" would
-    // save a second one
-    if (!target || !status.data) return;
+    if (!target) return;
+    clearErrors();
     try {
-      let cardId = savedCardId ?? status.data.card?.id;
-      if (!cardId) {
-        cardId = (
-          await addAnnotation.mutateAsync({
-            url: props.passage.url,
-            selectors: props.passage.selectors,
-          })
-        ).annotationCardId;
-        setSavedCardId(cardId);
-      }
-      const passageEnd: ConnectionEndpoint = { type: "CARD", value: cardId };
-      const targetEnd: ConnectionEndpoint = { type: "URL", value: target.url };
+      const passageEnd: ConnectionEndpoint = {
+        type: "CARD",
+        value: await resolveCard.mutateAsync({
+          url: props.passage.url,
+          selectors: props.passage.selectors,
+        }),
+      };
+      const targetEnd: ConnectionEndpoint = target.passage
+        ? {
+            type: "CARD",
+            value: await resolveCard.mutateAsync(target.passage),
+          }
+        : { type: "URL", value: target.url };
       await createConnection.mutateAsync({
         source: isFlipped ? targetEnd : passageEnd,
         target: isFlipped ? passageEnd : targetEnd,
@@ -95,7 +105,13 @@ export function ConnectPassageForm(props: Props) {
   }
 
   const passageRow = <ConnectSource passage={props.passage} />;
-  const targetRow = <TargetPicker selected={target} onSelect={setTarget} />;
+  const targetRow = (
+    <TargetPicker
+      label={isFlipped ? "From" : "To"}
+      selected={target}
+      onSelect={changeTarget}
+    />
+  );
 
   return (
     // Fills a drawer, and grows past it when long
@@ -135,6 +151,12 @@ export function ConnectPassageForm(props: Props) {
         placeholder={CONNECTION_TYPE_CONFIG[connectionType].notePlaceholder}
       />
 
+      {isSamePassage && (
+        <Text fz="xs" c="red">
+          Can't connect an annotation to itself.
+        </Text>
+      )}
+
       {/* Pinned to the bottom edge while the form scrolls under it */}
       <Group
         gap="xs"
@@ -160,7 +182,7 @@ export function ConnectPassageForm(props: Props) {
           radius="md"
           style={{ flex: 1 }}
           loading={isPending}
-          disabled={!target || !status.data}
+          disabled={!target || isSamePassage}
           onClick={() => void handleSubmit()}
         >
           Create
