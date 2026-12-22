@@ -96,7 +96,8 @@ export function ConnectPassageForm(props: Props) {
   const targetRow = <TargetPicker selected={target} onSelect={setTarget} />;
 
   return (
-    <Stack gap="sm">
+    // Fills a drawer, and grows past it when long
+    <Stack gap="sm" flex="1 0 auto">
       {errorText && (
         <Alert color="red" variant="light">
           {errorText}
@@ -132,12 +133,13 @@ export function ConnectPassageForm(props: Props) {
         placeholder={CONNECTION_TYPE_CONFIG[connectionType].notePlaceholder}
       />
 
-      {/* Pinned to the card's bottom edge while the form scrolls under it */}
+      {/* Pinned to the bottom edge while the form scrolls under it */}
       <Group
         gap="xs"
         wrap="nowrap"
         pos="sticky"
         bottom={-12}
+        mt="auto"
         mb={-12}
         py="sm"
         bg="var(--mantine-color-body)"

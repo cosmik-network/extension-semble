@@ -11,11 +11,11 @@ import {
 } from "../../../../lib/showPassage";
 import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "../AnnotationCard";
-import { ConnectPassageForm, SavePassageForm } from "../PassageForms";
 import { AnnotationConnections } from "./AnnotationConnections";
 import { AnnotatorThread } from "./AnnotatorThread";
 import { PanelView } from "./PanelView";
 import { PassageActions } from "./PassageActions";
+import { PassageDrawers } from "./PassageDrawers";
 import { ShowPassageNotice } from "./ShowPassageNotice";
 
 interface Props {
@@ -28,7 +28,8 @@ interface Props {
 }
 
 export function AnnotationDetails(props: Props) {
-  const [action, setAction] = useState<"save" | "connect" | null>(null);
+  const [opened, setOpened] = useState<"save" | "connect" | null>(null);
+  const [saveTitle, setSaveTitle] = useState("");
   const status = useAnnotationLibraryStatus(
     props.passage.url,
     passageQuote(props.passage),
@@ -42,39 +43,9 @@ export function AnnotationDetails(props: Props) {
       props.pageUrl,
     ).then(setShowFailure);
   };
-  const closeAction = () => setAction(null);
-
-  if (action === "save") {
-    return (
-      <PanelView
-        key="save"
-        title={status.data?.card ? "Update annotation" : "Save annotation"}
-        backLabel="Back to the annotation"
-        onBack={closeAction}
-        hasPinnedFooter
-      >
-        <SavePassageForm passage={props.passage} onClose={closeAction} />
-      </PanelView>
-    );
-  }
-  if (action === "connect") {
-    return (
-      <PanelView
-        key="connect"
-        title="New connection"
-        backLabel="Back to the annotation"
-        onBack={closeAction}
-        hasPinnedFooter
-      >
-        <ConnectPassageForm passage={props.passage} onClose={closeAction} />
-      </PanelView>
-    );
-  }
-
   const count = props.passage.libraryCount;
   return (
     <PanelView
-      key="details"
       title={`${count} ${pluralize(count, "annotation")}`}
       backLabel="Back to all annotations"
       onBack={props.onBack}
@@ -87,8 +58,13 @@ export function AnnotationDetails(props: Props) {
           />
           <PassageActions
             passage={props.passage}
-            onSave={() => setAction("save")}
-            onConnect={() => setAction("connect")}
+            onSave={() => {
+              setSaveTitle(
+                status.data?.card ? "Update annotation" : "Save annotation",
+              );
+              setOpened("save");
+            }}
+            onConnect={() => setOpened("connect")}
             onShowOnPage={showOnPage}
           />
           {showFailure && (
@@ -104,6 +80,12 @@ export function AnnotationDetails(props: Props) {
           <AnnotationConnections passage={props.passage} />
         )}
       </Stack>
+      <PassageDrawers
+        passage={props.passage}
+        opened={opened}
+        saveTitle={saveTitle}
+        onClose={() => setOpened(null)}
+      />
     </PanelView>
   );
 }
