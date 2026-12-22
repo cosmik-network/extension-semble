@@ -1,14 +1,13 @@
-import { Anchor, Button, Group, Skeleton, Stack, Text } from "@mantine/core";
+import { Anchor, Button, Skeleton, Stack, Text } from "@mantine/core";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import {
   passageQuote,
   type AnnotationConnection,
   type AnnotationPassage,
 } from "../../../../lib/annotations";
-import { isConnectionType } from "../../../../lib/connections";
 import { useAnnotationConnections } from "../../../../lib/queries";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
-import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem/connectionTypeConfig";
+import { ConnectionLabel } from "../ConnectionItem";
 
 function describeTarget(target: AnnotationConnection["target"]) {
   if (target.kind === "url") {
@@ -23,31 +22,10 @@ function describeTarget(target: AnnotationConnection["target"]) {
   };
 }
 
-type Direction = "forward" | "backward";
-
-function ConnectionRow(props: {
-  connection: AnnotationConnection;
-  direction: Direction;
-}) {
-  const { type, target } = props.connection;
-  const { title, href } = describeTarget(target);
-  const config =
-    type && isConnectionType(type) ? CONNECTION_TYPE_CONFIG[type] : undefined;
-  const Icon = config?.icon;
-  const isBackward = props.direction === "backward";
-  const relationship = type && (
-    <Group gap={4} wrap="nowrap" c="dimmed">
-      {Icon && <Icon size={12} />}
-      <Text fz="xs">
-        {config?.label ?? type.toLowerCase().replace(/_/g, " ")}
-        {isBackward && " this passage"}
-      </Text>
-    </Group>
-  );
-
+function ConnectionRow(props: { connection: AnnotationConnection }) {
+  const { title, href } = describeTarget(props.connection.target);
   return (
-    <Stack gap={0}>
-      {!isBackward && relationship}
+    <Stack gap={4} align="flex-start">
       <Anchor
         href={href}
         target="_blank"
@@ -59,7 +37,7 @@ function ConnectionRow(props: {
       >
         {title}
       </Anchor>
-      {isBackward && relationship}
+      <ConnectionLabel type={props.connection.type} />
     </Stack>
   );
 }
@@ -67,7 +45,7 @@ function ConnectionRow(props: {
 function ConnectionList(props: {
   passage: AnnotationPassage;
   title: string;
-  direction: Direction;
+  direction: "forward" | "backward";
 }) {
   const query = useAnnotationConnections(
     props.passage.url,
@@ -82,18 +60,14 @@ function ConnectionList(props: {
       <Text fz="sm" fw={600} c="bright">
         {props.title}
       </Text>
-      {query.isPending && <Skeleton h={36} radius="md" />}
+      {query.isPending && <Skeleton h={44} radius="md" />}
       {query.isError && !connections && (
         <Text fz="xs" c="dimmed">
           Couldn't load connections.
         </Text>
       )}
       {connections?.map((connection) => (
-        <ConnectionRow
-          key={connection.id}
-          connection={connection}
-          direction={props.direction}
-        />
+        <ConnectionRow key={connection.id} connection={connection} />
       ))}
       {query.hasNextPage && (
         <Button

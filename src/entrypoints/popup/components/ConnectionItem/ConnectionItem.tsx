@@ -3,7 +3,6 @@ import {
   Anchor,
   AspectRatio,
   Avatar,
-  Badge,
   Box,
   Card,
   Group,
@@ -13,17 +12,11 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { domainFromUrl } from "../../../../lib/activeTab";
-import { type Connection, isConnectionType } from "../../../../lib/connections";
+import type { Connection } from "../../../../lib/connections";
 import { Clamped } from "../AnnotationCard";
-import { CONNECTION_TYPE_CONFIG } from "./connectionTypeConfig";
+import { ConnectionLabel } from "./ConnectionLabel";
 import linkClasses from "../../styles/linkCard.module.css";
 import classes from "./ConnectionItem.module.css";
-
-/** "LEADS_TO" -> "Leads to", for types this build doesn't know. */
-function humanizeType(type: string): string {
-  const words = type.toLowerCase().replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 /**
  * A connection of the current page, shown as the page on its other end. The
@@ -33,10 +26,6 @@ export function ConnectionItem(props: { connection: Connection }) {
   const { other, type, note, curator } = props.connection;
   const domain = domainFromUrl(other.url);
   const [imageError, setImageError] = useState(false);
-
-  const typeConfig =
-    type && isConnectionType(type) ? CONNECTION_TYPE_CONFIG[type] : undefined;
-  const TypeIcon = typeConfig?.icon;
 
   return (
     <Card withBorder radius="lg" p="xs" pos="relative">
@@ -98,16 +87,7 @@ export function ConnectionItem(props: { connection: Connection }) {
 
         {/* As on the web app, below the note; a long handle wraps under it */}
         <Group justify="space-between" gap={6}>
-          {type && (
-            <Badge
-              size="sm"
-              variant="light"
-              color="green"
-              leftSection={TypeIcon && <TypeIcon />}
-            >
-              {typeConfig?.label ?? humanizeType(type)}
-            </Badge>
-          )}
+          <ConnectionLabel type={type} />
           <Group gap="xxs" wrap="nowrap" miw={0}>
             <Avatar
               src={curator.avatarUrl}

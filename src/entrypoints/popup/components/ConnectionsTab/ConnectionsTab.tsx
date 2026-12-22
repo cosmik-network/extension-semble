@@ -5,7 +5,7 @@ import { FiCheck, FiPlus } from "react-icons/fi";
 import { TbPlugConnected } from "react-icons/tb";
 import { useConnections } from "../../../../lib/queries";
 import { InfiniteList } from "../InfiniteList";
-import { ConnectionItem } from "../ConnectionItem";
+import { ConnectionItem, ConnectionItemSkeleton } from "../ConnectionItem";
 import { ConnectionComposer } from "../ConnectionComposer";
 
 /** How long the "Connection created" confirmation stays up before fading. */
@@ -77,6 +77,8 @@ export function ConnectionsTab(props: { url: string; active: boolean }) {
           getItems={(page) => page.connections}
           getKey={(item) => item.id}
           renderItem={(item) => <ConnectionItem connection={item} />}
+          renderSkeleton={() => <ConnectionItemSkeleton />}
+          skeletonCount={4}
           // Add connection sits right below, so it isn't repeated here
           empty={{
             icon: TbPlugConnected,
