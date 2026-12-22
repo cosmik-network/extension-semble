@@ -10,6 +10,7 @@ import { AnnotationPassage } from "../AnnotationCard";
 import type { CardActions } from "../CardDrawers";
 import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem";
 import { RelatedItem } from "../RelatedItem";
+import classes from "../../styles/linkCard.module.css";
 
 interface Props {
   preview: ActivityPreview;
@@ -37,6 +38,7 @@ export function ActivityPreviewCard(props: Props) {
         radius="lg"
         p="xs"
         c="inherit"
+        className={classes.card}
       >
         <Stack gap={6}>
           <Text c="blue" fw={500} fz="xs" lineClamp={1}>
@@ -69,6 +71,7 @@ export function ActivityPreviewCard(props: Props) {
         radius="lg"
         p="xs"
         c="inherit"
+        className={classes.card}
       >
         <Text fz="sm" fw={600} c="bright" lineClamp={1}>
           {collection.name}

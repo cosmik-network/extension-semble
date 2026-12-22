@@ -19,3 +19,9 @@
 .actions {
     z-index: 1;
 }
+
+/* A card that is itself the link: Mantine's Card turns the outline off. */
+.card:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -1px;
+}
