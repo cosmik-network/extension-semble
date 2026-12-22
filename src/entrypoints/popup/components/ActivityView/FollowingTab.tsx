@@ -3,15 +3,15 @@ import { browser } from "wxt/browser";
 import { useFollowingFeed, useMyProfile } from "../../../../lib/queries";
 import { SEMBLE_PEOPLE_URL } from "../../../../lib/sembleWeb";
 import { ActivityRow, ActivityRowSkeleton } from "../ActivityRow";
+import { useCardDrawers } from "../CardDrawers";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { InfiniteList } from "../InfiniteList";
-import { useSaveDrawer } from "../SaveUrlDrawer";
 
 /** What the people and collections you follow have saved and connected. */
 export function FollowingTab(props: { active: boolean }) {
   const query = useFollowingFeed({ enabled: props.active });
   const myId = useMyProfile().data?.id;
-  const saveDrawer = useSaveDrawer();
+  const { actions, drawers } = useCardDrawers();
 
   return (
     <>
@@ -25,7 +25,7 @@ export function FollowingTab(props: { active: boolean }) {
             <ActivityRow
               activity={item}
               myId={myId}
-              onSavePage={saveDrawer.open}
+              cardActions={actions}
             />
           </ErrorBoundary>
         )}
@@ -42,7 +42,7 @@ export function FollowingTab(props: { active: boolean }) {
           },
         }}
       />
-      {saveDrawer.drawer}
+      {drawers}
     </>
   );
 }

@@ -4,10 +4,10 @@ import type { ActivityLink, ActivityPreview } from "../../../../lib/activity";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { passageQuote } from "../../../../lib/annotations";
 import { isConnectionType } from "../../../../lib/connections";
-import type { SimilarUrl } from "../../../../lib/library";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "../AnnotationCard";
+import type { CardActions } from "../CardDrawers";
 import { CONNECTION_TYPE_CONFIG } from "../ConnectionItem";
 import { RelatedItem } from "../RelatedItem";
 import classes from "./ActivityRow.module.css";
@@ -15,7 +15,7 @@ import classes from "./ActivityRow.module.css";
 interface Props {
   preview: ActivityPreview;
   myId?: string;
-  onSavePage: (page: SimilarUrl) => void;
+  cardActions: CardActions;
 }
 
 /** What an activity is about: a page, passage, collection or connection. */
@@ -23,12 +23,7 @@ export function ActivityPreviewCard(props: Props) {
   const { preview } = props;
 
   if (preview.kind === "page") {
-    return (
-      <RelatedItem
-        item={preview.page}
-        onSave={() => props.onSavePage(preview.page)}
-      />
-    );
+    return <RelatedItem item={preview.page} actions={props.cardActions} />;
   }
 
   if (preview.kind === "passage") {

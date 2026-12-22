@@ -13,23 +13,31 @@ import {
 } from "@mantine/core";
 import { FiPlus } from "react-icons/fi";
 import { IoMdCheckmark } from "react-icons/io";
+import { TbPlugConnected } from "react-icons/tb";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import type { SimilarUrl } from "../../../../lib/library";
 import { pluralize } from "../../../../lib/text";
+import type { CardActions } from "../CardDrawers";
 import classes from "./RelatedItem.module.css";
 
 /**
  * A page in a results list. The title's link stretches over the whole card;
- * the save button stacks above that link, since a button can't be inside a link.
+ * its buttons stack above that link, since a button can't be inside one.
  */
 export function RelatedItem(props: {
   item: SimilarUrl;
-  /** Opens the form to save the page, or edit it once saved. */
-  onSave: () => void;
+  actions: CardActions;
 }) {
-  const { metadata, inLibrary, libraryCount } = props.item;
+  const { metadata, inLibrary, libraryCount, connectionCount, isConnected } =
+    props.item;
   const domain = domainFromUrl(metadata.url);
-  const icon = inLibrary ? <IoMdCheckmark size={16} /> : <FiPlus size={16} />;
+  const name = metadata.title || domain;
+  const saveIcon = inLibrary ? (
+    <IoMdCheckmark size={16} />
+  ) : (
+    <FiPlus size={16} />
+  );
+  const connectIcon = <TbPlugConnected size={14} />;
   const [imageError, setImageError] = useState(false);
 
   return (
@@ -91,23 +99,40 @@ export function RelatedItem(props: {
           </AspectRatio>
         )}
       </Group>
-      {/* As on the web app's cards: a check once saved, and everyone's saves */}
-      <Tooltip label={inLibrary ? "Edit" : "Save"}>
-        <Button
-          size="compact-sm"
-          variant="light"
-          color="gray"
-          mt="xs"
-          pos="relative"
-          w="fit-content"
-          className={classes.action}
-          aria-label={`${inLibrary ? "Edit" : "Save"} ${metadata.title || domain}, ${libraryCount} ${pluralize(libraryCount, "save")}`}
-          leftSection={libraryCount > 0 ? icon : undefined}
-          onClick={props.onSave}
-        >
-          {libraryCount || icon}
-        </Button>
-      </Tooltip>
+      {/* As on the web app's cards: a check once saved, green once connected,
+          and everyone's counts */}
+      <Group
+        gap="xxs"
+        mt="xs"
+        pos="relative"
+        w="fit-content"
+        className={classes.actions}
+      >
+        <Tooltip label={inLibrary ? "Edit" : "Save"}>
+          <Button
+            size="compact-sm"
+            variant="light"
+            color="gray"
+            aria-label={`${inLibrary ? "Edit" : "Save"} ${name}, ${libraryCount} ${pluralize(libraryCount, "save")}`}
+            leftSection={libraryCount > 0 ? saveIcon : undefined}
+            onClick={() => props.actions.save(props.item)}
+          >
+            {libraryCount || saveIcon}
+          </Button>
+        </Tooltip>
+        <Tooltip label="Connect to another page">
+          <Button
+            size="compact-sm"
+            variant="light"
+            color={isConnected ? "green" : "gray"}
+            aria-label={`Connect ${name}, ${connectionCount} ${pluralize(connectionCount, "connection")}${isConnected ? ", including yours" : ""}`}
+            leftSection={connectionCount > 0 ? connectIcon : undefined}
+            onClick={() => props.actions.connect(props.item)}
+          >
+            {connectionCount || connectIcon}
+          </Button>
+        </Tooltip>
+      </Group>
     </Card>
   );
 }

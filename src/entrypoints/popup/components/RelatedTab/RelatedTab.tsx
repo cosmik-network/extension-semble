@@ -25,6 +25,7 @@ export function RelatedTab(props: { url: string; active: boolean }) {
       <UrlTypeFilter value={urlType} onChange={setUrlType} />
       <UrlResultList
         query={query}
+        currentUrl={props.url}
         empty={
           urlType
             ? {

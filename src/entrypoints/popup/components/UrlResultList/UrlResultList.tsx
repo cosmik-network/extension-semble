@@ -1,8 +1,8 @@
 import type { SimilarUrl } from "../../../../lib/library";
+import { useCardDrawers } from "../CardDrawers";
 import type { EmptyStateProps } from "../EmptyState";
 import { InfiniteList } from "../InfiniteList";
 import { RelatedItem, RelatedItemSkeleton } from "../RelatedItem";
-import { useSaveDrawer } from "../SaveUrlDrawer";
 
 /** Structural subset of an infinite-query result of URL pages. */
 interface UrlInfiniteQuery {
@@ -21,15 +21,17 @@ interface UrlResultListProps {
   query: UrlInfiniteQuery;
   /** Shown when the query succeeds with no results. */
   empty: EmptyStateProps;
+  /** The page the results are for, which Connect links them to. */
+  currentUrl?: string;
 }
 
 /**
  * Infinite-scrolling list of URL results shared by the Related and Search tabs.
  * A thin wrapper over {@link InfiniteList} that renders each result as a
- * {@link RelatedItem}, with one drawer to save or edit any of them.
+ * {@link RelatedItem}, with one set of drawers to save or connect any of them.
  */
 export function UrlResultList(props: UrlResultListProps) {
-  const saveDrawer = useSaveDrawer();
+  const { actions, drawers } = useCardDrawers(props.currentUrl);
 
   return (
     <>
@@ -37,13 +39,11 @@ export function UrlResultList(props: UrlResultListProps) {
         query={props.query}
         getItems={(page) => page.urls}
         getKey={(item) => item.metadata.url}
-        renderItem={(item) => (
-          <RelatedItem item={item} onSave={() => saveDrawer.open(item)} />
-        )}
+        renderItem={(item) => <RelatedItem item={item} actions={actions} />}
         renderSkeleton={() => <RelatedItemSkeleton />}
         empty={props.empty}
       />
-      {saveDrawer.drawer}
+      {drawers}
     </>
   );
 }

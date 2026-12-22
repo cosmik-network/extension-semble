@@ -9,11 +9,11 @@ import {
   Text,
 } from "@mantine/core";
 import type { Activity } from "../../../../lib/activity";
-import type { SimilarUrl } from "../../../../lib/library";
 import { sembleProfileUrl } from "../../../../lib/sembleWeb";
 import { pluralize } from "../../../../lib/text";
 import { getRelativeTime } from "../../../../lib/time";
 import { Clamped } from "../AnnotationCard";
+import type { CardActions } from "../CardDrawers";
 import { ActivityPreviewCard } from "./ActivityPreviewCard";
 
 /** How many collections are named before "and N others". */
@@ -25,8 +25,8 @@ interface Props {
   isNew?: boolean;
   /** Sits at the end of the sentence's row, e.g. a Follow button. */
   action?: ReactNode;
-  /** Opens the form to save (or edit) a page the activity is about. */
-  onSavePage: (page: SimilarUrl) => void;
+  /** For the buttons on a page the activity is about. */
+  cardActions: CardActions;
 }
 
 /** Someone's activity as a sentence, over cards for what it's about. */
@@ -113,7 +113,7 @@ export function ActivityRow(props: Props) {
           key={preview.id}
           preview={preview}
           myId={props.myId}
-          onSavePage={props.onSavePage}
+          cardActions={props.cardActions}
         />
       ))}
       {morePreviews > 0 && (

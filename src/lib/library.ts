@@ -62,6 +62,10 @@ export interface SimilarUrl {
   libraryCount: number;
   /** Whether the current user already has this URL saved. */
   inLibrary: boolean;
+  /** How many connections have this URL at either end. */
+  connectionCount: number;
+  /** Whether the current user made one of them. */
+  isConnected: boolean;
 }
 
 export interface MyProfile {
@@ -370,6 +374,8 @@ interface UrlHit {
   };
   urlLibraryCount: number;
   urlInLibrary?: boolean;
+  urlConnectionCount?: number;
+  urlIsConnected?: boolean;
 }
 
 /**
@@ -416,6 +422,8 @@ export async function findSimilarUrls(
       metadata: toMetadata(u.metadata),
       libraryCount: u.urlLibraryCount,
       inLibrary: u.urlInLibrary ?? false,
+      connectionCount: u.urlConnectionCount ?? 0,
+      isConnected: u.urlIsConnected ?? false,
     })),
     page: body.pagination.currentPage,
     hasMore: body.pagination.hasMore,
@@ -459,6 +467,8 @@ export async function searchSemble(
       metadata: toMetadata(u.metadata),
       libraryCount: u.urlLibraryCount,
       inLibrary: u.urlInLibrary ?? false,
+      connectionCount: u.urlConnectionCount ?? 0,
+      isConnected: u.urlIsConnected ?? false,
     })),
     page: body.pagination.currentPage,
     hasMore: body.pagination.hasMore,

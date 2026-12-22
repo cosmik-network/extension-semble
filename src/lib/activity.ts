@@ -82,6 +82,8 @@ interface UrlCardWire {
   cardContent: Parameters<typeof toMetadata>[0];
   urlLibraryCount: number;
   urlInLibrary?: boolean;
+  urlConnectionCount?: number;
+  urlIsConnected?: boolean;
   note?: { text: string };
   author: { id: string };
 }
@@ -129,6 +131,8 @@ export function cardPreview(card: CardWire): ActivityPreview {
       metadata: toMetadata({ ...card.cardContent, url: card.url }),
       libraryCount: card.urlLibraryCount,
       inLibrary: card.urlInLibrary ?? false,
+      connectionCount: card.urlConnectionCount ?? 0,
+      isConnected: card.urlIsConnected ?? false,
     },
   };
 }

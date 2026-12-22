@@ -20,6 +20,13 @@ export function useCreateConnection() {
             )
           : [variables.sourceUrl, variables.targetUrl];
       return Promise.all([
+        // Page cards show their connection count, wherever they're listed
+        ...[
+          queryKeys.search.all,
+          queryKeys.similarUrls.all,
+          queryKeys.notifications.list,
+          queryKeys.feed.following,
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
         ...urls.flatMap((url) => [
           queryClient.invalidateQueries({
             queryKey: queryKeys.connections.byUrl(url),

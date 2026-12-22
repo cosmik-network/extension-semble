@@ -12,10 +12,10 @@ import {
   useUnreadCount,
 } from "../../../../lib/queries";
 import { ActivityRow, ActivityRowSkeleton } from "../ActivityRow";
+import { useCardDrawers } from "../CardDrawers";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { FollowButton } from "../FollowButton";
 import { InfiniteList } from "../InfiniteList";
-import { useSaveDrawer } from "../SaveUrlDrawer";
 
 /**
  * The user's notifications. Loading them marks them read, rather than leaving
@@ -27,7 +27,7 @@ export function NotificationsTab(props: { active: boolean }) {
   const myId = useMyProfile().data?.id;
   const { mutate: markRead } = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
-  const saveDrawer = useSaveDrawer();
+  const { actions, drawers } = useCardDrawers();
 
   // Tagged "New" until the view closes, even once a refetch says they're read
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
@@ -92,7 +92,7 @@ export function NotificationsTab(props: { active: boolean }) {
                   />
                 )
               }
-              onSavePage={saveDrawer.open}
+              cardActions={actions}
             />
           </ErrorBoundary>
         )}
@@ -105,7 +105,7 @@ export function NotificationsTab(props: { active: boolean }) {
             "You'll hear here when someone follows you or saves, connects or mentions something of yours.",
         }}
       />
-      {saveDrawer.drawer}
+      {drawers}
     </Stack>
   );
 }

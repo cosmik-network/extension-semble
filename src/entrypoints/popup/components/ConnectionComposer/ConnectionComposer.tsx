@@ -27,6 +27,13 @@ import { TargetPicker, type SelectedTarget } from "./TargetPicker";
 
 interface Props {
   url: string;
+  /**
+   * The page's title and image, when it isn't the current page: it then goes
+   * without the "This page" badge.
+   */
+  metadata?: UrlMetadata;
+  /** The other end to start with; it can still be swapped for another. */
+  initialTarget?: SelectedTarget;
   onClose: () => void;
   /** Called after a connection is successfully created (distinct from cancel). */
   onCreated: () => void;
@@ -50,7 +57,9 @@ function normalizeUrl(url: string): string {
  */
 export function ConnectionComposer(props: Props) {
   const [flipped, setFlipped] = useState(false);
-  const [target, setTarget] = useState<SelectedTarget | undefined>();
+  const [target, setTarget] = useState<SelectedTarget | undefined>(
+    props.initialTarget,
+  );
   const [connectionType, setConnectionType] =
     useState<ConnectionType>("RELATED");
   const [note, setNote] = useState("");
@@ -60,9 +69,11 @@ export function ConnectionComposer(props: Props) {
   // Cache-only read: the main view's card loads this page's metadata (it may
   // still be in flight, in which case this falls back to the bare URL).
   const queryClient = useQueryClient();
-  const pageMetadata = queryClient.getQueryData<UrlMetadata>(
-    queryKeys.urlMetadata.byUrl(props.url),
-  );
+  const pageMetadata =
+    props.metadata ??
+    queryClient.getQueryData<UrlMetadata>(
+      queryKeys.urlMetadata.byUrl(props.url),
+    );
 
   const samePage =
     !!target && normalizeUrl(target.url) === normalizeUrl(props.url);
@@ -106,14 +117,16 @@ export function ConnectionComposer(props: Props) {
             <Text c="gray" fz="xs" lineClamp={1}>
               {domainFromUrl(props.url)}
             </Text>
-            <Badge
-              size="xs"
-              variant="light"
-              color="gray"
-              style={{ flexShrink: 0 }}
-            >
-              This page
-            </Badge>
+            {!props.metadata && (
+              <Badge
+                size="xs"
+                variant="light"
+                color="gray"
+                style={{ flexShrink: 0 }}
+              >
+                This page
+              </Badge>
+            )}
           </Group>
         </Stack>
       </Group>
