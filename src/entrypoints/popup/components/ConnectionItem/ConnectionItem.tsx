@@ -11,6 +11,7 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
+import { BiLink } from "react-icons/bi";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { type Connection, isConnectionType } from "../../../../lib/connections";
 import { CONNECTION_TYPE_CONFIG } from "./connectionTypeConfig";
@@ -22,14 +23,39 @@ function humanizeType(type: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** The relationship as a phrase about the current page, whichever end it is. */
+function relationship(
+  label: string,
+  direction: Connection["direction"],
+): string {
+  return direction === "outgoing"
+    ? `This page ${label.charAt(0).toLowerCase()}${label.slice(1)}`
+    : `${label} this page`;
+}
+
+/**
+ * A connection of the current page. The badge reads into or out of the other
+ * page's title: "This page supports" above it, "Supports this page" below.
+ */
 export function ConnectionItem(props: { connection: Connection }) {
-  const { other, type, note, curator } = props.connection;
+  const { other, type, note, curator, direction } = props.connection;
   const domain = domainFromUrl(other.url);
   const [imageError, setImageError] = useState(false);
 
   const typeConfig =
     type && isConnectionType(type) ? CONNECTION_TYPE_CONFIG[type] : undefined;
-  const TypeIcon = typeConfig?.icon;
+  const TypeIcon = typeConfig?.icon ?? BiLink;
+  const label = typeConfig?.label ?? (type ? humanizeType(type) : "Links to");
+  const badge = (
+    <Badge
+      size="xs"
+      variant="light"
+      color="green"
+      leftSection={<TypeIcon size={11} />}
+    >
+      {relationship(label, direction)}
+    </Badge>
+  );
 
   return (
     <Card
@@ -51,30 +77,19 @@ export function ConnectionItem(props: { connection: Connection }) {
           wrap="nowrap"
           gap="md"
         >
-          <Stack gap={0} flex={1} miw={0}>
-            <Group gap={4} wrap="nowrap">
-              <Tooltip label={other.url} openDelay={500}>
-                <Text c="blue" fw={500} fz="xs" lineClamp={1}>
-                  {domain}
-                </Text>
-              </Tooltip>
-              {type && (
-                <Badge
-                  size="xs"
-                  variant="light"
-                  color="green"
-                  style={{ flexShrink: 0 }}
-                  leftSection={TypeIcon ? <TypeIcon size={11} /> : undefined}
-                >
-                  {typeConfig?.label ?? humanizeType(type)}
-                </Badge>
-              )}
-            </Group>
+          <Stack gap={2} align="flex-start" flex={1} miw={0}>
+            {direction === "outgoing" && badge}
+            <Tooltip label={other.url} openDelay={500}>
+              <Text c="blue" fw={500} fz="xs" lineClamp={1}>
+                {domain}
+              </Text>
+            </Tooltip>
             {other.title && (
               <Text c="bright" fz="sm" fw={500} lineClamp={2}>
                 {other.title}
               </Text>
             )}
+            {direction === "incoming" && badge}
           </Stack>
           {other.imageUrl && !imageError && (
             <AspectRatio ratio={1}>
