@@ -11,7 +11,6 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
-import { BiLink } from "react-icons/bi";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { type Connection, isConnectionType } from "../../../../lib/connections";
 import { CONNECTION_TYPE_CONFIG } from "./connectionTypeConfig";
@@ -24,25 +23,15 @@ function humanizeType(type: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** What the other page is to this one: "Supports this page". */
-function relationship(connection: Connection): string {
-  const { type, direction } = connection;
-  const isOutgoing = direction === "outgoing";
-  if (!type) return isOutgoing ? "Linked from this page" : "Links to this page";
-  // A type newer than this build has no wording for its other end
-  if (!isConnectionType(type)) return humanizeType(type);
-  const { label, inverse } = CONNECTION_TYPE_CONFIG[type];
-  return `${isOutgoing ? inverse : label} this page`;
-}
-
 /** A connection of the current page, shown as the page on its other end. */
 export function ConnectionItem(props: { connection: Connection }) {
   const { other, type, note, curator } = props.connection;
   const domain = domainFromUrl(other.url);
   const [imageError, setImageError] = useState(false);
 
-  const TypeIcon =
-    type && isConnectionType(type) ? CONNECTION_TYPE_CONFIG[type].icon : BiLink;
+  const typeConfig =
+    type && isConnectionType(type) ? CONNECTION_TYPE_CONFIG[type] : undefined;
+  const TypeIcon = typeConfig?.icon;
 
   return (
     <Card
@@ -100,14 +89,16 @@ export function ConnectionItem(props: { connection: Connection }) {
 
         {/* As on the web app, below the note; a long handle wraps under it */}
         <Group justify="space-between" gap={6}>
-          <Badge
-            size="xs"
-            variant="light"
-            color="green"
-            leftSection={<TypeIcon size={11} />}
-          >
-            {relationship(props.connection)}
-          </Badge>
+          {type && (
+            <Badge
+              size="sm"
+              variant="light"
+              color="green"
+              leftSection={TypeIcon && <TypeIcon />}
+            >
+              {typeConfig?.label ?? humanizeType(type)}
+            </Badge>
+          )}
           <Group gap="xxs" wrap="nowrap" miw={0}>
             <Avatar
               src={curator.avatarUrl}
