@@ -102,7 +102,7 @@ export function RelatedItem(props: {
       {/* As on the web app's cards: a check once saved, green once connected,
           and everyone's counts */}
       <Group
-        gap="xxs"
+        gap="xs"
         mt="xs"
         pos="relative"
         w="fit-content"

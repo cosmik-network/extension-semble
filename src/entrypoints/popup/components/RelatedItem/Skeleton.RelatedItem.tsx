@@ -22,7 +22,7 @@ export function RelatedItemSkeleton() {
         />
       </Group>
       {/* save and connect buttons */}
-      <Group gap="xxs" mt="xs">
+      <Group gap="xs" mt="xs">
         <Skeleton height={26} width={48} radius="xl" />
         <Skeleton height={26} width={48} radius="xl" />
       </Group>
