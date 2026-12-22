@@ -87,6 +87,7 @@ export type ConnectionEndpointWire =
       urlLibraryCount: number;
       urlInLibrary?: boolean;
       urlConnectionCount?: number;
+      urlIsConnected?: boolean;
     }
   | { type: "CARD"; card: AnnotationCardWire };
 

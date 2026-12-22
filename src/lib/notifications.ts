@@ -1,5 +1,6 @@
 import {
   cardPreview,
+  collectionPreview,
   connectionPreview,
   noteBy,
   toActivityCollection,
@@ -107,13 +108,11 @@ function toNotification(item: NotificationWire): Notification {
     ...(item.card ? [cardPreview(item.card)] : []),
     ...(item.connection ? [connectionPreview(item.connection)] : []),
     ...(item.mentionCollection
-      ? [
-          {
-            kind: "collection" as const,
-            id: item.mentionCollection.id,
-            collection: toActivityCollection(item.mentionCollection),
-          },
-        ]
+      ? [collectionPreview(item.mentionCollection)]
+      : []),
+    // The collections followed, which are yours
+    ...(item.type === "USER_FOLLOWED_YOUR_COLLECTION"
+      ? (item.collections ?? []).map(collectionPreview)
       : []),
     ...(item.annotations ?? []).map((card) =>
       cardPreview({ ...card, type: "ANNOTATION" }),

@@ -1,5 +1,4 @@
 import {
-  passageQuote,
   toAnnotationCard,
   type AnnotationCard,
   type AnnotationCardWire,
@@ -7,11 +6,7 @@ import {
 } from "./annotations";
 import { toMetadata, type SimilarUrl } from "./library";
 import { isBotAccount } from "./savers";
-import {
-  sembleAnnotationUrl,
-  sembleCollectionUrl,
-  sembleProfileUrl,
-} from "./sembleWeb";
+import { sembleCollectionUrl, sembleProfileUrl } from "./sembleWeb";
 
 /**
  * What someone did on Semble: the shape a notification is mapped to for its
@@ -55,26 +50,25 @@ export interface ActivityCollection {
   cardCount: number;
   /** Whether anyone can add to it. */
   isOpen: boolean;
-}
-
-/** One end of a connection: its title, and where it leads. */
-export interface ActivityLink {
-  title: string;
-  href: string;
+  updatedAt?: string;
 }
 
 /** The things an activity is about, each drawn as a card under it. */
 export type ActivityPreview =
-  | { kind: "page"; id: string; page: SimilarUrl }
-  | { kind: "passage"; id: string; card: AnnotationCard }
+  | ActivityEnd
   | { kind: "collection"; id: string; collection: ActivityCollection }
   | {
       kind: "connection";
       id: string;
       type?: string;
-      source: ActivityLink;
-      target: ActivityLink;
+      source: ActivityEnd;
+      target: ActivityEnd;
     };
+
+/** What a connection can join: a page, or a passage of one. */
+export type ActivityEnd =
+  | { kind: "page"; id: string; page: SimilarUrl }
+  | { kind: "passage"; id: string; card: AnnotationCard };
 
 // -- wire shapes: @semble.so/api 0.0.10 predates the annotation variants --
 
@@ -85,6 +79,7 @@ export interface CollectionWire {
   description?: string;
   cardCount: number;
   accessType?: "OPEN" | "CLOSED";
+  updatedAt?: string;
   author: { handle: string };
 }
 
@@ -132,6 +127,7 @@ export function toActivityCollection(col: CollectionWire): ActivityCollection {
     description: col.description,
     cardCount: col.cardCount,
     isOpen: col.accessType === "OPEN",
+    updatedAt: col.updatedAt,
   };
 }
 
@@ -162,18 +158,30 @@ export function noteBy(
   return card.note?.text;
 }
 
-function toLink(endpoint: ConnectionEndpointWire): ActivityLink {
+function toEnd(endpoint: ConnectionEndpointWire): ActivityEnd {
   if (endpoint.type === "CARD") {
-    const card = toAnnotationCard(endpoint.card);
-    const quote = passageQuote(card);
-    return {
-      title: quote ? `“${quote}”` : "A passage",
-      href: sembleAnnotationUrl(card.cid),
-    };
+    const { card } = endpoint;
+    return { kind: "passage", id: card.id, card: toAnnotationCard(card) };
   }
   return {
-    title: endpoint.metadata.title || endpoint.url,
-    href: endpoint.url,
+    kind: "page",
+    id: endpoint.url,
+    page: {
+      metadata: toMetadata({ ...endpoint.metadata, url: endpoint.url }),
+      libraryCount: endpoint.urlLibraryCount,
+      inLibrary: endpoint.urlInLibrary ?? false,
+      connectionCount: endpoint.urlConnectionCount ?? 0,
+      isConnected: endpoint.urlIsConnected ?? false,
+    },
+  };
+}
+
+/** A collection's card, with a strip of what's in it. */
+export function collectionPreview(col: CollectionWire): ActivityPreview {
+  return {
+    kind: "collection",
+    id: col.id,
+    collection: toActivityCollection(col),
   };
 }
 
@@ -182,7 +190,7 @@ export function connectionPreview(item: ConnectionWire): ActivityPreview {
     kind: "connection",
     id: item.connection.id,
     type: item.connection.type,
-    source: toLink(item.source),
-    target: toLink(item.target),
+    source: toEnd(item.source),
+    target: toEnd(item.target),
   };
 }

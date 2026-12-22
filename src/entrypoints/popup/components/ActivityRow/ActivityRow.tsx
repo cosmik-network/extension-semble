@@ -20,8 +20,9 @@ interface Props {
 export function ActivityRow(props: Props) {
   const { previews } = props.activity;
   const [isExpanded, setIsExpanded] = useState(false);
-  // Only annotations come in batches
+  // Annotations come in batches, and so can the collections someone followed
   const moreCount = previews.length - 1;
+  const noun = previews[0]?.kind === "collection" ? "collection" : "annotation";
 
   return (
     // Top padding leaves room for the "New" tag over the header's edge
@@ -49,7 +50,7 @@ export function ActivityRow(props: Props) {
           onClick={() => setIsExpanded((value) => !value)}
         >
           {isExpanded ? "Hide" : "Show"} {moreCount} more{" "}
-          {pluralize(moreCount, "annotation")}
+          {pluralize(moreCount, noun)}
         </Button>
       )}
     </Stack>

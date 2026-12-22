@@ -57,7 +57,7 @@ function Loose(props: { children: ReactNode; fallback: ReactNode }) {
   );
 }
 
-function DomainLink(props: { url: string }) {
+function DomainLink(props: { url: string; className?: string }) {
   return (
     <Anchor
       href={props.url}
@@ -65,9 +65,33 @@ function DomainLink(props: { url: string }) {
       rel="noopener noreferrer"
       c="gray"
       inherit
+      className={props.className}
     >
       {domainFromUrl(props.url)}
     </Anchor>
+  );
+}
+
+/** The page a passage is on: its image, title and domain. */
+export function PageSource(props: {
+  url: string;
+  /** For the domain's link, e.g. to raise it over a link covering a card. */
+  linkClassName?: string;
+}) {
+  return (
+    <Group gap="xs" wrap="nowrap" miw={0}>
+      <Loose fallback={<Skeleton w={45} h={45} radius="md" />}>
+        <PageImage url={props.url} />
+      </Loose>
+      <Stack gap={0} miw={0}>
+        <Loose fallback={<Skeleton h={14} w={160} my={3} />}>
+          <PageTitle url={props.url} />
+        </Loose>
+        <Text fz="sm" c="gray" lineClamp={1}>
+          <DomainLink url={props.url} className={props.linkClassName} />
+        </Text>
+      </Stack>
+    </Group>
   );
 }
 
@@ -76,24 +100,11 @@ function DomainLink(props: { url: string }) {
  * then the page it's on.
  */
 export function SaveSource(props: { passage: Passage }) {
-  const url = props.passage.url;
   return (
     <Card withBorder radius="lg" p="xs">
       <Stack gap="xs">
         <AnnotationPassage quote={passageQuote(props.passage)} lineClamp={2} />
-        <Group gap="xs" wrap="nowrap" miw={0}>
-          <Loose fallback={<Skeleton w={45} h={45} radius="md" />}>
-            <PageImage url={url} />
-          </Loose>
-          <Stack gap={0} miw={0}>
-            <Loose fallback={<Skeleton h={14} w={160} my={3} />}>
-              <PageTitle url={url} />
-            </Loose>
-            <Text fz="sm" c="gray" lineClamp={1}>
-              <DomainLink url={url} />
-            </Text>
-          </Stack>
-        </Group>
+        <PageSource url={props.passage.url} />
       </Stack>
     </Card>
   );

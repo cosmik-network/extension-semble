@@ -1,15 +1,24 @@
-import { Anchor, Card, Group, Stack, Text, ThemeIcon } from "@mantine/core";
+import { Card, Stack, Text, ThemeIcon } from "@mantine/core";
 import { IoArrowDown } from "react-icons/io5";
-import type { ActivityLink, ActivityPreview } from "../../../../lib/activity";
-import { domainFromUrl } from "../../../../lib/activeTab";
-import { passageQuote } from "../../../../lib/annotations";
+import type {
+  ActivityCollection,
+  ActivityPreview,
+} from "../../../../lib/activity";
+import {
+  passageQuote,
+  type AnnotationCard,
+} from "../../../../lib/annotations";
 import { sembleAnnotationUrl } from "../../../../lib/sembleWeb";
 import { pluralize } from "../../../../lib/text";
-import { AnnotationPassage } from "../AnnotationCard";
+import { getRelativeTime } from "../../../../lib/time";
+import { AnnotationPassage, Clamped } from "../AnnotationCard";
 import type { CardActions } from "../CardDrawers";
+import { CollectionPreviews } from "../CollectionsDrawer";
 import { ConnectionLabel } from "../ConnectionItem";
+import { PageSource } from "../PassageForms";
 import { RelatedItem } from "../RelatedItem";
-import classes from "../../styles/linkCard.module.css";
+import linkClasses from "../../styles/linkCard.module.css";
+import classes from "./ActivityRow.module.css";
 
 interface Props {
   preview: ActivityPreview;
@@ -20,102 +29,116 @@ interface Props {
 /** What an activity is about: a page, passage, collection or connection. */
 export function ActivityPreviewCard(props: Props) {
   const { preview } = props;
-
-  if (preview.kind === "page") {
-    return <RelatedItem item={preview.page} actions={props.cardActions} />;
+  switch (preview.kind) {
+    case "page":
+      return <RelatedItem item={preview.page} actions={props.cardActions} />;
+    case "passage":
+      return (
+        <PassageCard
+          card={preview.card}
+          isMine={preview.card.author.id === props.myId}
+        />
+      );
+    case "collection":
+      return <CollectionCard collection={preview.collection} />;
+    case "connection":
+      return (
+        <Card withBorder radius="lg" p="xs" className={classes.panel}>
+          <Stack gap="xs">
+            <ActivityPreviewCard {...props} preview={preview.source} />
+            {/* The arrow stands alone when the connection has no type */}
+            <Stack gap="xs" align="center">
+              <ThemeIcon size="sm" radius="xl" variant="light" color="gray">
+                <IoArrowDown aria-hidden />
+              </ThemeIcon>
+              <ConnectionLabel type={preview.type} />
+            </Stack>
+            <ActivityPreviewCard {...props} preview={preview.target} />
+          </Stack>
+        </Card>
+      );
   }
+}
 
-  if (preview.kind === "passage") {
-    const { card } = preview;
-    return (
-      <Card
-        component="a"
+/** An annotation: the quote, its note, then the page it's on. */
+function PassageCard(props: { card: AnnotationCard; isMine: boolean }) {
+  const { card } = props;
+  const quote = passageQuote(card);
+  return (
+    <Card withBorder radius="lg" p="xs" pos="relative">
+      {/* Beside the quote, not around it: that has a Read more button */}
+      <a
         href={sembleAnnotationUrl(card.cid)}
         target="_blank"
         rel="noreferrer"
-        withBorder
-        radius="lg"
-        p="xs"
-        c="inherit"
-        className={classes.card}
-      >
+        aria-label={quote || card.url}
+        className={linkClasses.link}
+      />
+      <Stack gap="sm">
         <Stack gap={6}>
-          <Text c="blue" fw={500} fz="xs" lineClamp={1}>
-            {domainFromUrl(card.url)}
-          </Text>
           <AnnotationPassage
-            quote={passageQuote(card)}
-            lineClamp={3}
-            color={card.author.id === props.myId ? "yellow" : "blue"}
+            quote={quote}
+            color={props.isMine ? "yellow" : "blue"}
           />
           {card.note && (
-            <Text fz="xs" c="dimmed" fs="italic" lineClamp={3}>
-              {card.note}
-            </Text>
+            <Clamped>
+              <Text
+                fz="sm"
+                c="gray"
+                fs="italic"
+                style={{ whiteSpace: "pre-wrap" }}
+              >
+                {card.note}
+              </Text>
+            </Clamped>
           )}
         </Stack>
-      </Card>
-    );
-  }
-
-  if (preview.kind === "collection") {
-    const { collection } = preview;
-    return (
-      <Card
-        component="a"
-        href={collection.href}
-        target="_blank"
-        rel="noreferrer"
-        withBorder
-        radius="lg"
-        p="xs"
-        c="inherit"
-        className={classes.card}
-      >
-        <Text fz="sm" fw={600} c="bright" lineClamp={1}>
-          {collection.name}
-        </Text>
-        {collection.description && (
-          <Text fz="xs" c="dimmed" lineClamp={2}>
-            {collection.description}
-          </Text>
-        )}
-        <Text fz="xs" fw={500} c="dimmed" mt={4}>
-          {collection.cardCount} {pluralize(collection.cardCount, "card")}
-        </Text>
-      </Card>
-    );
-  }
-
-  return (
-    <Card withBorder radius="lg" p="xs">
-      <Stack gap={4}>
-        <EndLink link={preview.source} />
-        {/* The arrow stands alone when the connection has no type */}
-        <Group gap="xxs" wrap="nowrap">
-          <ThemeIcon size="xs" radius="xl" variant="light" color="gray">
-            <IoArrowDown size={10} aria-hidden />
-          </ThemeIcon>
-          <ConnectionLabel type={preview.type} />
-        </Group>
-        <EndLink link={preview.target} />
+        <PageSource url={card.url} linkClassName={linkClasses.actions} />
       </Stack>
     </Card>
   );
 }
 
-function EndLink(props: { link: ActivityLink }) {
+function CollectionCard(props: { collection: ActivityCollection }) {
+  const { collection } = props;
   return (
-    <Anchor
-      href={props.link.href}
+    <Card
+      component="a"
+      href={collection.href}
       target="_blank"
       rel="noreferrer"
-      fz="sm"
-      fw={500}
-      c="bright"
-      lineClamp={2}
+      withBorder
+      radius="lg"
+      p="xs"
+      c="inherit"
+      className={linkClasses.card}
     >
-      {props.link.title}
-    </Anchor>
+      <Stack gap="xs">
+        <Stack gap={0}>
+          <Text
+            fz="sm"
+            fw={500}
+            c={collection.isOpen ? "green" : "bright"}
+            lineClamp={1}
+          >
+            {collection.name}
+          </Text>
+          {collection.description && (
+            <Text fz="xs" c="dimmed" lineClamp={3}>
+              {collection.description}
+            </Text>
+          )}
+        </Stack>
+        <CollectionPreviews
+          collectionId={collection.id}
+          cardCount={collection.cardCount}
+        />
+        <Text fz="xs" c="dimmed">
+          {collection.cardCount} {pluralize(collection.cardCount, "card")}
+          {collection.updatedAt &&
+            ` · ${getRelativeTime(collection.updatedAt)}`}
+        </Text>
+      </Stack>
+    </Card>
   );
 }
