@@ -1,6 +1,5 @@
 import { Suspense, useState } from "react";
 import {
-  ActionIcon,
   Anchor,
   Badge,
   Group,
@@ -8,9 +7,7 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
-import { FiExternalLink } from "react-icons/fi";
 import { domainFromUrl } from "../../../../lib/activeTab";
-import { sembleUrlPage } from "../../../../lib/sembleWeb";
 import { CollectionsDrawer } from "../CollectionsDrawer";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { NotesDrawer } from "../NotesDrawer";
@@ -77,21 +74,6 @@ export function UrlCard(props: {
                 In library
               </Badge>
             )}
-            <Tooltip label="Open on Semble">
-              <ActionIcon
-                component="a"
-                href={sembleUrlPage(props.url)}
-                target="_blank"
-                rel="noreferrer"
-                variant="subtle"
-                color="gray"
-                size={18}
-                radius="xl"
-                aria-label="Open this page on Semble"
-              >
-                <FiExternalLink size={12} aria-hidden />
-              </ActionIcon>
-            </Tooltip>
           </Group>
           {/* Keyed by URL so a failure on one page doesn't stick when the side
               panel follows the user to another tab. */}

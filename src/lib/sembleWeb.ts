@@ -22,11 +22,6 @@ export function isSembleWebUrl(url: string | undefined): boolean {
   }
 }
 
-/** The web app's page about a URL: its notes, collections and connections. */
-export function sembleUrlPage(url: string): string {
-  return `${SEMBLE_WEB_URL}/url?id=${encodeURIComponent(url)}`;
-}
-
 /** The web app's profile page for a user handle. */
 export function sembleProfileUrl(handle: string): string {
   return `${SEMBLE_WEB_URL}/profile/${handle}`;
