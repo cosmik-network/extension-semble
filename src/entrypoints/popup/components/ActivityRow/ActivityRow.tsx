@@ -41,7 +41,8 @@ export function ActivityRow(props: Props) {
 
   return (
     <Stack gap="xs" pb="md">
-      <Group gap={8} wrap="nowrap" align="flex-start">
+      {/* Right padding keeps the action clear of the scrollbar */}
+      <Group gap={8} pr="sm" wrap="nowrap" align="flex-start">
         <Avatar
           component="a"
           href={sembleProfileUrl(user.handle)}

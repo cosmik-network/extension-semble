@@ -18,7 +18,9 @@ export function SaverItem(props: {
       ref={ref}
       gap="xs"
       wrap="nowrap"
-      px={4}
+      pl={4}
+      // Keeps the button clear of the scrollbar
+      pr="sm"
       py={2}
       bdrs="md"
       className={classes.item}
