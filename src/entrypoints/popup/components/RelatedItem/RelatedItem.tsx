@@ -11,22 +11,25 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
+import { FiPlus } from "react-icons/fi";
+import { IoMdCheckmark } from "react-icons/io";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import type { SimilarUrl } from "../../../../lib/library";
+import { pluralize } from "../../../../lib/text";
 import classes from "./RelatedItem.module.css";
 
 /**
  * A page in a results list. The title's link stretches over the whole card;
- * the Save button sits above it, since a button can't be inside a link.
+ * the save button stacks above that link, since a button can't be inside a link.
  */
 export function RelatedItem(props: {
   item: SimilarUrl;
   /** Opens the form to save the page, or edit it once saved. */
   onSave: () => void;
 }) {
-  const { metadata, inLibrary } = props.item;
+  const { metadata, inLibrary, libraryCount } = props.item;
   const domain = domainFromUrl(metadata.url);
-  const action = inLibrary ? "Edit" : "Save";
+  const icon = inLibrary ? <IoMdCheckmark size={16} /> : <FiPlus size={16} />;
   const [imageError, setImageError] = useState(false);
 
   return (
@@ -53,19 +56,6 @@ export function RelatedItem(props: {
                 Saved
               </Badge>
             )}
-            <Button
-              size="compact-xs"
-              variant="light"
-              color="gray"
-              ml="auto"
-              pos="relative"
-              flex="none"
-              className={classes.action}
-              aria-label={`${action} ${metadata.title || domain}`}
-              onClick={props.onSave}
-            >
-              {action}
-            </Button>
           </Group>
           <Tooltip label={metadata.url} openDelay={500}>
             <Anchor
@@ -101,6 +91,23 @@ export function RelatedItem(props: {
           </AspectRatio>
         )}
       </Group>
+      {/* As on the web app's cards: a check once saved, and everyone's saves */}
+      <Tooltip label={inLibrary ? "Edit" : "Save"}>
+        <Button
+          size="compact-sm"
+          variant="light"
+          color="gray"
+          mt="xs"
+          pos="relative"
+          w="fit-content"
+          className={classes.action}
+          aria-label={`${inLibrary ? "Edit" : "Save"} ${metadata.title || domain}, ${libraryCount} ${pluralize(libraryCount, "save")}`}
+          leftSection={libraryCount > 0 ? icon : undefined}
+          onClick={props.onSave}
+        >
+          {libraryCount || icon}
+        </Button>
+      </Tooltip>
     </Card>
   );
 }

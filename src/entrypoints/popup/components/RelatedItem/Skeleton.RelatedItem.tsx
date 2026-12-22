@@ -21,6 +21,8 @@ export function RelatedItemSkeleton() {
           style={{ flexShrink: 0 }}
         />
       </Group>
+      {/* save button */}
+      <Skeleton height={26} width={48} radius="xl" mt="xs" />
     </Card>
   );
 }
