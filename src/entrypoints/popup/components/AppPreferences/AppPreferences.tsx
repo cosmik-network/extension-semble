@@ -1,6 +1,6 @@
-import { Group, SegmentedControl, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Group, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
 import { useOpenMode, useStoredValue } from "../../../../lib/hooks";
-import { followTabsStore, type FollowTabs } from "../../../../lib/followTabs";
+import { followTabsStore } from "../../../../lib/followTabs";
 import type { OpenMode } from "../../../../lib/openMode";
 import { canUseSidePanel } from "../../../../lib/sidepanel";
 import classes from "./AppPreferences.module.css";
@@ -75,22 +75,17 @@ export function AppPreferences() {
         />
       </Group>
       {mode === "sidepanel" && (
-        <Stack gap={6} mt="xs">
-          <Text fz="sm" id="follow-tabs-label">
-            When you switch pages, the side panel can update by itself or wait
-            until you press Update.
-          </Text>
-          <SegmentedControl
-            size="xs"
-            aria-labelledby="follow-tabs-label"
-            value={follow}
-            onChange={(value) => setFollow(value as FollowTabs)}
-            data={[
-              { label: "Update automatically", value: "auto" },
-              { label: "Update manually", value: "manual" },
-            ]}
-          />
-        </Stack>
+        <Switch
+          my="xs"
+          labelPosition="left"
+          label="Update when you switch pages"
+          description="When this is off, the side panel stays on the same page until you press Update."
+          checked={follow === "auto"}
+          onChange={(e) =>
+            setFollow(e.currentTarget.checked ? "auto" : "manual")
+          }
+          styles={{ body: { justifyContent: "space-between" } }}
+        />
       )}
       <Text fz="xs" c="dimmed">
         You can move the side panel to the left or right in your browser's
