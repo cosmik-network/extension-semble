@@ -8,7 +8,7 @@
     }
 }
 
-/* Covers the card, so a click anywhere on it follows the title's link. */
+/* Covers the card, so a click anywhere on it follows its main link. */
 .link::after {
     content: "";
     position: absolute;

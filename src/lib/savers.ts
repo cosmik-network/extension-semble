@@ -5,6 +5,13 @@ export interface UrlSaver {
   name: string;
   handle: string;
   avatarUrl?: string;
+  /** Their bio. */
+  description?: string;
+  /** Whether they follow the current user. */
+  followsYou: boolean;
+  /** Whether they label their own account as a bot. */
+  isBot: boolean;
+  savedAt: string;
 }
 
 export interface SaversPage {
@@ -33,6 +40,12 @@ export async function listSaversForUrl(
       name: item.user.name,
       handle: item.user.handle,
       avatarUrl: item.user.avatarUrl,
+      description: item.user.description,
+      followsYou: item.user.followsYou ?? false,
+      isBot: (item.user.labels ?? []).some(
+        (label) => label.val === "bot" && label.src === item.user.id,
+      ),
+      savedAt: item.card.createdAt,
     })),
     page: body.pagination.currentPage,
     hasMore: body.pagination.hasMore,

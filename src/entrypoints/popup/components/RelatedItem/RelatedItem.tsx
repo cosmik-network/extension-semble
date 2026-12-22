@@ -18,7 +18,7 @@ import { domainFromUrl } from "../../../../lib/activeTab";
 import type { SimilarUrl } from "../../../../lib/library";
 import { pluralize } from "../../../../lib/text";
 import type { CardActions } from "../CardDrawers";
-import classes from "./RelatedItem.module.css";
+import classes from "../../styles/linkCard.module.css";
 
 /**
  * A page in a results list. The title's link stretches over the whole card;
