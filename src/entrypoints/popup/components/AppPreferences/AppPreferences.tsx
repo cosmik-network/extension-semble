@@ -51,32 +51,37 @@ export function AppPreferences() {
   if (!canUseSidePanel()) return null;
 
   return (
-    <Stack gap={6}>
-      <Text fz="sm" id="display-mode-label">
-        Choose what opens when you click Semble's icon in the toolbar.
-      </Text>
-      <Group
-        gap="xs"
-        grow
-        role="radiogroup"
-        aria-labelledby="display-mode-label"
-      >
-        <ModeOption
-          label="Popup"
-          mode="popup"
-          checked={mode === "popup"}
-          onSelect={setMode}
-        />
-        <ModeOption
-          label="Side panel"
-          mode="sidepanel"
-          checked={mode === "sidepanel"}
-          onSelect={setMode}
-        />
-      </Group>
+    <Stack gap="lg">
+      <Stack gap={6}>
+        <Text fz="sm" id="display-mode-label">
+          Choose what opens when you click Semble's icon in the toolbar.
+        </Text>
+        <Group
+          gap="xs"
+          grow
+          role="radiogroup"
+          aria-labelledby="display-mode-label"
+        >
+          <ModeOption
+            label="Popup"
+            mode="popup"
+            checked={mode === "popup"}
+            onSelect={setMode}
+          />
+          <ModeOption
+            label="Side panel"
+            mode="sidepanel"
+            checked={mode === "sidepanel"}
+            onSelect={setMode}
+          />
+        </Group>
+        <Text fz="xs" c="dimmed">
+          You can move the side panel to the left or right in your browser's
+          settings.
+        </Text>
+      </Stack>
       {mode === "sidepanel" && (
         <Switch
-          my="xs"
           labelPosition="left"
           label="Update when you switch pages"
           description="When this is off, the side panel stays on the same page until you press Update."
@@ -87,10 +92,6 @@ export function AppPreferences() {
           styles={{ body: { justifyContent: "space-between" } }}
         />
       )}
-      <Text fz="xs" c="dimmed">
-        You can move the side panel to the left or right in your browser's
-        settings.
-      </Text>
     </Stack>
   );
 }
