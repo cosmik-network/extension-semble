@@ -1,4 +1,5 @@
 import type { SimilarUrl } from "../../../../lib/library";
+import type { EmptyStateProps } from "../EmptyState";
 import { InfiniteList } from "../InfiniteList";
 import { RelatedItem, RelatedItemSkeleton } from "../RelatedItem";
 
@@ -11,12 +12,14 @@ interface UrlInfiniteQuery {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
 }
 
 interface UrlResultListProps {
   query: UrlInfiniteQuery;
   /** Shown when the query succeeds with no results. */
-  emptyMessage: string;
+  empty: EmptyStateProps;
 }
 
 /**
@@ -32,7 +35,7 @@ export function UrlResultList(props: UrlResultListProps) {
       getKey={(item) => item.metadata.url}
       renderItem={(item) => <RelatedItem item={item} />}
       renderSkeleton={() => <RelatedItemSkeleton />}
-      emptyMessage={props.emptyMessage}
+      empty={props.empty}
     />
   );
 }

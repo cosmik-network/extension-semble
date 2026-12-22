@@ -59,7 +59,9 @@ export function YourCollectionsTab(props: Props) {
       loading={loading}
       error={searching ? searchQuery.error : undefined}
       emptyLabel={
-        searching ? `No collections match “${query}”.` : "No collections yet."
+        searching
+          ? `No collections match “${query}”.`
+          : "No collections yet. Type a name above to create one."
       }
     />
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Box, Button, Stack } from "@mantine/core";
 import { useTimeout } from "@mantine/hooks";
 import { FiCheck, FiPlus } from "react-icons/fi";
+import { TbPlugConnected } from "react-icons/tb";
 import { useConnections } from "../../../../lib/queries";
 import { InfiniteList } from "../InfiniteList";
 import { ConnectionItem } from "../ConnectionItem";
@@ -76,7 +77,13 @@ export function ConnectionsTab(props: { url: string; active: boolean }) {
           getItems={(page) => page.connections}
           getKey={(item) => item.id}
           renderItem={(item) => <ConnectionItem connection={item} />}
-          emptyMessage="No connections found"
+          // Add connection sits right below, so it isn't repeated here
+          empty={{
+            icon: TbPlugConnected,
+            message: "No connections yet",
+            description:
+              "Connections link this page to another one and say how the two relate.",
+          }}
         />
       </Box>
 

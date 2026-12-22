@@ -5,6 +5,7 @@ import {
   type OpenPassageMessage,
   SHOW_PASSAGE_MESSAGE,
   type ShowPassageMessage,
+  type ShowPassageResponse,
 } from "../../../../lib/annotationFlow";
 import {
   useEffect,
@@ -383,16 +384,26 @@ export function PageAnnotations(props: { host: HTMLElement }) {
 
   // The side panel's card was clicked: scroll to the passage and flash it,
   // without opening the card over the text the reader came to see
-  const onShowPassage = useEffectEvent((cid: string) => {
+  const onShowPassage = useEffectEvent((cid: string): ShowPassageResponse => {
     const stroke = strokes.find((s) =>
       s.group.passages.some((item) => item.passage.cid === cid),
     );
     if (stroke) jumpTo(stroke.group.id, false);
+    return {
+      shown: !!stroke,
+      known: !!all.data?.some((passage) => passage.cid === cid),
+    };
   });
   useEffect(() => {
-    const listener = (message: unknown) => {
+    const listener = (
+      message: unknown,
+      _sender: unknown,
+      sendResponse: (response: ShowPassageResponse) => void,
+    ) => {
       const { type, cid } = (message ?? {}) as Partial<ShowPassageMessage>;
-      if (type === SHOW_PASSAGE_MESSAGE && cid) onShowPassage(cid);
+      if (type === SHOW_PASSAGE_MESSAGE && cid) {
+        sendResponse(onShowPassage(cid));
+      }
     };
     browser.runtime.onMessage.addListener(listener);
     return () => browser.runtime.onMessage.removeListener(listener);

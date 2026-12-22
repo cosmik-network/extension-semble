@@ -106,6 +106,13 @@ export interface ShowPassageMessage {
   cid: string;
 }
 
+/** Reply to {@link SHOW_PASSAGE_MESSAGE}; none when the page has no strokes UI. */
+export interface ShowPassageResponse {
+  shown: boolean;
+  /** Whether the page has loaded the passage, so it looked for its text */
+  known: boolean;
+}
+
 /**
  * Sent by a page when a highlight is clicked. The background opens the side
  * panel (or popup) on its passage, or on a list of them where several overlap.

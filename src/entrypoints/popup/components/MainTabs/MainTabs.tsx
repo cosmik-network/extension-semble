@@ -50,6 +50,7 @@ export function MainTabs(props: MainTabsProps) {
           url={props.url}
           inLibrary={!!props.urlState.cardId}
           onAnnotationsClick={() => setActiveTab("annotations")}
+          onConnectionsClick={() => setActiveTab("connections")}
         />
       </Card>
 

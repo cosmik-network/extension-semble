@@ -5,6 +5,10 @@ import {
   type AnnotationPassage as Passage,
 } from "../../../../lib/annotations";
 import { useAnnotationLibraryStatus } from "../../../../lib/queries";
+import {
+  showPassageOnPage,
+  type ShowPassageFailure,
+} from "../../../../lib/showPassage";
 import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "../AnnotationCard";
 import { ConnectPassageForm, SavePassageForm } from "../PassageForms";
@@ -12,12 +16,14 @@ import { AnnotationConnections } from "./AnnotationConnections";
 import { AnnotatorThread } from "./AnnotatorThread";
 import { PanelView } from "./PanelView";
 import { PassageActions } from "./PassageActions";
+import { ShowPassageNotice } from "./ShowPassageNotice";
 
 interface Props {
   passage: Passage;
+  /** The page the panel is showing */
+  pageUrl: string;
   myId?: string;
   isMine: boolean;
-  onShowOnPage: () => void;
   onBack: () => void;
 }
 
@@ -27,6 +33,15 @@ export function AnnotationDetails(props: Props) {
     props.passage.url,
     passageQuote(props.passage),
   );
+  const [showFailure, setShowFailure] = useState<ShowPassageFailure>();
+  const showOnPage = () => {
+    setShowFailure(undefined);
+    void showPassageOnPage(
+      props.passage,
+      props.isMine,
+      props.pageUrl,
+    ).then(setShowFailure);
+  };
   const closeAction = () => setAction(null);
 
   if (action === "save") {
@@ -74,8 +89,14 @@ export function AnnotationDetails(props: Props) {
             passage={props.passage}
             onSave={() => setAction("save")}
             onConnect={() => setAction("connect")}
-            onShowOnPage={props.onShowOnPage}
+            onShowOnPage={showOnPage}
           />
+          {showFailure && (
+            <ShowPassageNotice
+              failure={showFailure}
+              onDismiss={() => setShowFailure(undefined)}
+            />
+          )}
         </Stack>
         <Divider />
         <AnnotatorThread passage={props.passage} myId={props.myId} />

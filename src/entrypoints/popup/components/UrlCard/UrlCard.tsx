@@ -22,6 +22,8 @@ export function UrlCard(props: {
   inLibrary?: boolean;
   /** Opens the Annotations tab. */
   onAnnotationsClick: () => void;
+  /** Opens the Connections tab. */
+  onConnectionsClick: () => void;
 }) {
   const domain = domainFromUrl(props.url);
   const [saversOpened, setSaversOpened] = useState(false);
@@ -87,6 +89,7 @@ export function UrlCard(props: {
                 onSavesClick={() => setSaversOpened(true)}
                 onCollectionsClick={() => setCollectionsOpened(true)}
                 onAnnotationsClick={props.onAnnotationsClick}
+                onConnectionsClick={props.onConnectionsClick}
               />
             </Suspense>
           </ErrorBoundary>

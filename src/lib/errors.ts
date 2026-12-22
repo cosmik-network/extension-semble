@@ -81,6 +81,25 @@ export function describeError(error: unknown): string | undefined {
   return "Something went wrong. Please try again.";
 }
 
+/**
+ * Copy for a failed API key check. Blames the key only when the server refused
+ * it; an outage or a dropped connection says so instead.
+ */
+export function describeApiKeyError(error: unknown, key: string): string {
+  const rejected = "That API key didn't work. Check it and try again.";
+  // Characters a header can't carry make fetch() throw a TypeError, which would
+  // otherwise read as being offline.
+  if (/[^\x21-\x7e]/.test(key)) return rejected;
+  if (
+    error instanceof SembleApiError &&
+    error.status < 500 &&
+    error.status !== 429
+  ) {
+    return rejected;
+  }
+  return describeError(error) ?? rejected;
+}
+
 /** Pulls a `{ message }` string out of an API error body, when present. */
 function apiErrorMessage(body: unknown): string | undefined {
   if (body && typeof body === "object" && "message" in body) {

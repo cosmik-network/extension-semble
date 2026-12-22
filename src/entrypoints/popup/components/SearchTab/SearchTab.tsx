@@ -36,6 +36,7 @@ export function SearchTab(props: { active: boolean }) {
         size="sm"
         variant="filled"
         placeholder="Search Semble"
+        autoFocus
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
         leftSection={<FiSearch size={14} />}
@@ -49,7 +50,19 @@ export function SearchTab(props: { active: boolean }) {
       <UrlTypeFilter value={urlType} onChange={setUrlType} />
 
       {debouncedQuery.trim() ? (
-        <UrlResultList query={search} emptyMessage="No results found" />
+        <UrlResultList
+          query={search}
+          empty={{
+            icon: FiSearch,
+            message: `No results for “${debouncedQuery.trim()}”${urlType ? ` under “${urlType}”` : ""}`,
+            description: urlType
+              ? undefined
+              : "Check the spelling, or try fewer words.",
+            action: urlType
+              ? { label: "Search all types", onClick: () => setUrlType(null) }
+              : undefined,
+          }}
+        />
       ) : (
         <SearchPrompt />
       )}

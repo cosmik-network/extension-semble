@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import { FiCheck, FiCopy, FiEye, FiEyeOff } from "react-icons/fi";
 import { useQueryClient } from "@tanstack/react-query";
+import { describeApiKeyError } from "../../../../lib/errors";
 import { useApiKey } from "../../../../lib/hooks";
 import { validateAndSaveApiKey } from "../../../../lib/library";
 import { useMyProfile } from "../../../../lib/queries";
@@ -170,8 +171,8 @@ export function KeyForm(props: {
         queryClient.setQueryData(queryKeys.profile, profile);
         props.onDone?.();
         return null;
-      } catch {
-        return "That API key didn't work. Check it and try again.";
+      } catch (error) {
+        return describeApiKeyError(error, candidate);
       }
     },
     null,
