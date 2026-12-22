@@ -17,7 +17,11 @@ const STATS: { key: keyof UrlStats; noun: string; ariaLabel: string }[] = [
     noun: "annotation",
     ariaLabel: "Show annotations on this page",
   },
-  { key: "connections", noun: "connection", ariaLabel: "" },
+  {
+    key: "connections",
+    noun: "connection",
+    ariaLabel: "Show connections for this page",
+  },
 ];
 
 /**
@@ -38,6 +42,8 @@ export function UrlStatsRow(props: {
   onCollectionsClick?: () => void;
   /** When set, the annotations stat becomes clickable. */
   onAnnotationsClick?: () => void;
+  /** When set, the connections stat becomes clickable. */
+  onConnectionsClick?: () => void;
 }) {
   const pending = props.stats === "pending";
   const stats = props.stats === "pending" ? undefined : props.stats;
@@ -47,6 +53,7 @@ export function UrlStatsRow(props: {
     saves: props.onSavesClick,
     collections: props.onCollectionsClick,
     annotations: props.onAnnotationsClick,
+    connections: props.onConnectionsClick,
   };
 
   return (

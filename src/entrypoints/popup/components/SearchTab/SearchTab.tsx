@@ -36,6 +36,7 @@ export function SearchTab(props: { active: boolean }) {
         size="sm"
         variant="filled"
         placeholder="Search Semble"
+        autoFocus
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
         leftSection={<FiSearch size={14} />}

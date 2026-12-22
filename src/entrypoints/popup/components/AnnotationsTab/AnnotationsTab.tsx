@@ -199,6 +199,8 @@ export function AnnotationsTab(props: {
           hasNextPage: false,
           isFetchingNextPage: false,
           fetchNextPage: () => Promise.resolve(),
+          isFetching: query.isFetching,
+          refetch: query.refetch,
         }}
         getItems={(page) => page}
         getKey={(item) => item.cid}

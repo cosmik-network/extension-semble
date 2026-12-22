@@ -9,6 +9,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
+import { describeApiKeyError } from "../../../../lib/errors";
 import { validateAndSaveApiKey } from "../../../../lib/library";
 import { queryKeys } from "../../../../lib/queries/queryKeys";
 
@@ -31,8 +32,8 @@ export function ApiKeyForm() {
         // Seed the cache so the header shows the account immediately.
         queryClient.setQueryData(queryKeys.profile, profile);
         return null;
-      } catch {
-        return "That API key didn't work. Check it and try again.";
+      } catch (error) {
+        return describeApiKeyError(error, candidate);
       }
     },
     null,

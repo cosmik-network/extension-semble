@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import {
   Alert,
+  Button,
   Loader,
   ScrollArea,
   Skeleton,
@@ -8,6 +9,7 @@ import {
   Text,
 } from "@mantine/core";
 import type { IconType } from "react-icons";
+import { describeError } from "../../../../lib/errors";
 import { useScrollFade } from "../../hooks/useScrollFade";
 import { EmptyState } from "../EmptyState";
 
@@ -23,6 +25,8 @@ interface InfiniteListQuery<P> {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
 }
 
 interface InfiniteListProps<P, T> {
@@ -80,10 +84,26 @@ export function InfiniteList<P, T>(props: InfiniteListProps<P, T>) {
   }
 
   if (isError) {
+    // Undefined for a scope-missing rejection — the reconnect notice at the top
+    // of the UI owns it, so only Retry renders.
+    const errorText = describeError(error);
     return (
-      <Alert color="red" variant="light">
-        {error?.message ?? "Something went wrong."}
-      </Alert>
+      <Stack gap="xs">
+        {errorText && (
+          <Alert color="red" variant="light">
+            {errorText}
+          </Alert>
+        )}
+        <Button
+          radius="md"
+          variant="light"
+          color="gray"
+          loading={props.query.isFetching}
+          onClick={() => void props.query.refetch()}
+        >
+          Retry
+        </Button>
+      </Stack>
     );
   }
 

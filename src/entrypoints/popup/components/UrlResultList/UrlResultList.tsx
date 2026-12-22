@@ -11,6 +11,8 @@ interface UrlInfiniteQuery {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
 }
 
 interface UrlResultListProps {
