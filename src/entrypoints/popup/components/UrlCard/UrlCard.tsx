@@ -3,6 +3,7 @@ import { Anchor, Badge, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import { CollectionsDrawer } from "../CollectionsDrawer";
 import { ErrorBoundary } from "../ErrorBoundary";
+import { NotesDrawer } from "../NotesDrawer";
 import { SaversDrawer } from "../SaversDrawer";
 import { UrlStatsRow } from "../UrlStatsRow";
 import { UrlCardDetails, UrlCardImage, UrlCardStats } from "./UrlCardSections";
@@ -28,6 +29,7 @@ export function UrlCard(props: {
   const domain = domainFromUrl(props.url);
   const [saversOpened, setSaversOpened] = useState(false);
   const [collectionsOpened, setCollectionsOpened] = useState(false);
+  const [notesOpened, setNotesOpened] = useState(false);
 
   return (
     <>
@@ -88,6 +90,7 @@ export function UrlCard(props: {
                 url={props.url}
                 onSavesClick={() => setSaversOpened(true)}
                 onCollectionsClick={() => setCollectionsOpened(true)}
+                onNotesClick={() => setNotesOpened(true)}
                 onAnnotationsClick={props.onAnnotationsClick}
                 onConnectionsClick={props.onConnectionsClick}
               />
@@ -110,6 +113,11 @@ export function UrlCard(props: {
         url={props.url}
         opened={collectionsOpened}
         onClose={() => setCollectionsOpened(false)}
+      />
+      <NotesDrawer
+        url={props.url}
+        opened={notesOpened}
+        onClose={() => setNotesOpened(false)}
       />
     </>
   );

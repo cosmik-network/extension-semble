@@ -12,6 +12,7 @@ const STATS: { key: keyof UrlStats; noun: string; ariaLabel: string }[] = [
     noun: "collection",
     ariaLabel: "Show collections containing this page",
   },
+  { key: "notes", noun: "note", ariaLabel: "Show notes on this page" },
   {
     key: "annotations",
     noun: "annotation",
@@ -40,6 +41,8 @@ export function UrlStatsRow(props: {
   onSavesClick?: () => void;
   /** When set, the collections stat becomes clickable. */
   onCollectionsClick?: () => void;
+  /** When set, the notes stat becomes clickable. */
+  onNotesClick?: () => void;
   /** When set, the annotations stat becomes clickable. */
   onAnnotationsClick?: () => void;
   /** When set, the connections stat becomes clickable. */
@@ -52,12 +55,13 @@ export function UrlStatsRow(props: {
   > = {
     saves: props.onSavesClick,
     collections: props.onCollectionsClick,
+    notes: props.onNotesClick,
     annotations: props.onAnnotationsClick,
     connections: props.onConnectionsClick,
   };
 
   return (
-    <Group gap="sm" mt={8}>
+    <Group gap="sm" mt={8} style={{ rowGap: 2 }}>
       {STATS.map((stat) => {
         const count = stats?.[stat.key] ?? 0;
         // The overlay blocks clicks but not focus, so drop the handlers with it.

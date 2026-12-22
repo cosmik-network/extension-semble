@@ -16,6 +16,8 @@ export function useRemoveFromLibrary() {
         queryClient.invalidateQueries({ queryKey: queryKeys.urlStats.all }),
         // The current user no longer appears among the URL's savers.
         queryClient.invalidateQueries({ queryKey: queryKeys.savers.all }),
+        // A note may have been added, changed or removed.
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.all }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         // The card may have been an annotation (its passage's counts changed).

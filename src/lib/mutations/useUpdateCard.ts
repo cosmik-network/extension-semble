@@ -14,6 +14,8 @@ export function useUpdateCard() {
         queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all }),
         // Collection membership changes the URL's collection count.
         queryClient.invalidateQueries({ queryKey: queryKeys.urlStats.all }),
+        // A note may have been added, changed or removed.
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.all }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         // Note/collection changes are reflected in search results.

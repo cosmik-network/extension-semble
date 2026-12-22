@@ -25,6 +25,8 @@ export function useAddToLibrary() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.savers.byUrl(variables.url),
         }),
+        // A note may have been added, changed or removed.
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.byUrl(variables.url) }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         // Search and related results' "Saved" badges may now apply to this URL.
