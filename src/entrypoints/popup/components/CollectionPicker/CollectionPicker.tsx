@@ -18,7 +18,10 @@ interface Props {
   selectedCollections: CollectionSummary[];
   selectedIds: string[];
   onToggle: (collection: CollectionSummary, checked: boolean) => void;
-  onCreate: (name: string, accessType: "OPEN" | "CLOSED") => Promise<void>;
+  /** Resolves to whether the collection was created. */
+  onCreate: (name: string, accessType: "OPEN" | "CLOSED") => Promise<boolean>;
+  /** Opens a form for a new collection; without it, only typing creates one. */
+  onNew?: (accessType: "OPEN" | "CLOSED") => void;
 }
 
 /**
@@ -54,6 +57,7 @@ export function CollectionPicker(props: Props) {
           selectedIds={props.selectedIds}
           onToggle={props.onToggle}
           onCreate={props.onCreate}
+          onNew={props.onNew && (() => props.onNew?.("CLOSED"))}
           scopeSelector={pills}
           search={search}
           onSearchChange={setSearch}
@@ -74,6 +78,7 @@ export function CollectionPicker(props: Props) {
           selectedIds={props.selectedIds}
           onToggle={props.onToggle}
           onCreate={props.onCreate}
+          onNew={props.onNew && (() => props.onNew?.("OPEN"))}
           scopeSelector={pills}
           search={search}
           onSearchChange={setSearch}

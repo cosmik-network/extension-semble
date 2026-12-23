@@ -7,12 +7,9 @@ export function PanelView(props: {
   title: string;
   backLabel: string;
   onBack: () => void;
-  /** Its buttons are pinned to the bottom edge, which then doesn't fade */
-  hasPinnedFooter?: boolean;
   children: ReactNode;
 }) {
   const { setViewport, maskImage, updateFade } = useScrollFade();
-  const mask = props.hasPinnedFooter ? undefined : maskImage;
   // The button pressed to get here unmounted, so focus moves into the panel
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -43,8 +40,7 @@ export function PanelView(props: {
           {props.title}
         </Text>
       </Group>
-      {/* Not a ScrollArea, which wide rows would widen. The forms' pinned
-          buttons offset its bottom padding. */}
+      {/* Not a ScrollArea, which wide rows would widen */}
       <Box
         ref={setViewport}
         flex={1}
@@ -54,8 +50,8 @@ export function PanelView(props: {
         style={{
           overflowY: "auto",
           overscrollBehavior: "contain",
-          maskImage: mask,
-          WebkitMaskImage: mask,
+          maskImage,
+          WebkitMaskImage: maskImage,
         }}
       >
         <div>{props.children}</div>

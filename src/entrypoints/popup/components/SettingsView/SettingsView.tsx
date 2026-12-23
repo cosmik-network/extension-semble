@@ -8,7 +8,9 @@ import {
   Text,
   ThemeIcon,
   UnstyledButton,
+  useMantineColorScheme,
 } from "@mantine/core";
+import { upperFirst } from "@mantine/hooks";
 import { Fragment, useEffect, useRef } from "react";
 import type { IconType } from "react-icons";
 import {
@@ -89,6 +91,7 @@ function RowIcon(props: { icon: IconType }) {
 function SettingsIndex(props: { onSelect: (section: SettingsSection) => void }) {
   const profile = useMyProfile().data;
   const [openMode] = useOpenMode();
+  const { colorScheme } = useMantineColorScheme();
   const hasAnnotationAccess = useAnnotationAccess();
   const [sites] = useStoredValue(blockedSitesStore, NO_SITES);
 
@@ -96,14 +99,14 @@ function SettingsIndex(props: { onSelect: (section: SettingsSection) => void }) 
     section: Exclude<SettingsSection, "account">;
     value: string;
   }[] = [
-    ...(canUseSidePanel()
-      ? [
-          {
-            section: "general" as const,
-            value: openMode === "sidepanel" ? "Side panel" : "Popup",
-          },
-        ]
-      : []),
+    {
+      section: "general",
+      value: !canUseSidePanel()
+        ? upperFirst(colorScheme)
+        : openMode === "sidepanel"
+          ? "Side panel"
+          : "Popup",
+    },
     {
       section: "annotations",
       // The page's master switch: the site access they run on

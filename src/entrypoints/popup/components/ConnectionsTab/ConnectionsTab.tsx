@@ -4,8 +4,9 @@ import { useTimeout } from "@mantine/hooks";
 import { FiCheck, FiPlus } from "react-icons/fi";
 import { TbPlugConnected } from "react-icons/tb";
 import { useConnections } from "../../../../lib/queries";
+import { BottomDrawer } from "../BottomDrawer";
 import { InfiniteList } from "../InfiniteList";
-import { ConnectionItem } from "../ConnectionItem";
+import { ConnectionItem, ConnectionItemSkeleton } from "../ConnectionItem";
 import { ConnectionComposer } from "../ConnectionComposer";
 
 /** How long the "Connection created" confirmation stays up before fading. */
@@ -13,13 +14,14 @@ const CONFIRMATION_MS = 2500;
 
 /**
  * Infinite list of the current page's connections (Semble's typed links).
- * Opening the composer replaces the list (and its trigger) with the form,
- * which gets the full tab height and scrolls if it outgrows it. Fetches
- * lazily the first time its tab becomes active.
+ * Adding one opens the composer in a drawer, like a page card's. Fetches lazily
+ * the first time its tab becomes active.
  */
 export function ConnectionsTab(props: { url: string; active: boolean }) {
   const query = useConnections(props.url, { enabled: props.active });
   const [composerOpen, setComposerOpen] = useState(false);
+  // Kept from when it was opened, as the side panel can move to another page
+  const [composerUrl, setComposerUrl] = useState(props.url);
   const [created, setCreated] = useState(false);
 
   // Auto-dismiss the confirmation; restarted on each successful create.
@@ -32,18 +34,9 @@ export function ConnectionsTab(props: { url: string; active: boolean }) {
     hideConfirmation.start();
   }
 
-  if (composerOpen) {
-    // The composer fills the tab and manages its own scroll (fields scroll,
-    // buttons pinned). Keyed by URL so a sidepanel navigation can't submit a
-    // stale target; unmounting on close resets the form for the next open.
-    return (
-      <ConnectionComposer
-        key={props.url}
-        url={props.url}
-        onClose={() => setComposerOpen(false)}
-        onCreated={handleCreated}
-      />
-    );
+  function openComposer() {
+    setComposerUrl(props.url);
+    setComposerOpen(true);
   }
 
   return (
@@ -77,6 +70,8 @@ export function ConnectionsTab(props: { url: string; active: boolean }) {
           getItems={(page) => page.connections}
           getKey={(item) => item.id}
           renderItem={(item) => <ConnectionItem connection={item} />}
+          renderSkeleton={() => <ConnectionItemSkeleton />}
+          skeletonCount={4}
           // Add connection sits right below, so it isn't repeated here
           empty={{
             icon: TbPlugConnected,
@@ -91,11 +86,25 @@ export function ConnectionsTab(props: { url: string; active: boolean }) {
         radius="md"
         color="green"
         leftSection={<FiPlus size={14} />}
-        onClick={() => setComposerOpen(true)}
+        onClick={openComposer}
         style={{ flexShrink: 0 }}
       >
         Add connection
       </Button>
+
+      <BottomDrawer
+        title="Add connection"
+        size="90%"
+        opened={composerOpen}
+        onClose={() => setComposerOpen(false)}
+      >
+        <ConnectionComposer
+          key={composerUrl}
+          url={composerUrl}
+          onClose={() => setComposerOpen(false)}
+          onCreated={handleCreated}
+        />
+      </BottomDrawer>
     </Stack>
   );
 }

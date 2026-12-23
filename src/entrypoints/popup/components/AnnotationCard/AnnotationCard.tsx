@@ -7,7 +7,6 @@ import {
 import { useAnnotators } from "../../../../lib/queries";
 import { pluralize } from "../../../../lib/text";
 import { AnnotationPassage } from "./AnnotationPassage";
-import classes from "./AnnotationCard.module.css";
 
 interface Props {
   annotation: Passage;
@@ -40,7 +39,6 @@ export function AnnotationCard(props: Props) {
       p="sm"
       bd="1px solid var(--mantine-color-default-border)"
       bdrs="lg"
-      className={classes.root}
       autoFocus={props.autoFocus}
       onClick={props.onOpen}
     >

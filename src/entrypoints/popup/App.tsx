@@ -7,7 +7,6 @@ import {
   Center,
   Group,
   Loader,
-  Space,
   Stack,
   Text,
   useComputedColorScheme,
@@ -25,6 +24,7 @@ import {
   queryKeys,
   useMyCollections,
   useMyProfile,
+  useUnreadCount,
   useUrlState,
 } from "../../lib/queries";
 import {
@@ -37,6 +37,7 @@ import { useActiveTabUrl } from "./hooks/useActiveTabUrl";
 import { usePassageFocus } from "./hooks/usePassageFocus";
 import { usePopupMaxHeight } from "./hooks/usePopupMaxHeight";
 import { ApiKeyForm } from "./components/ApiKeyForm";
+import { NotificationsView } from "./components/NotificationsView";
 import { AnnotationsIntro } from "./components/AnnotationsIntro";
 import { AppHeader } from "./components/AppHeader";
 import { MainTabs } from "./components/MainTabs";
@@ -55,7 +56,9 @@ type Phase = "loading" | "no-key" | "unsupported" | "error" | "ready";
 
 function App(props: { surface?: "popup" | "sidepanel" }) {
   const surface = props.surface ?? "popup";
-  const [view, setView] = useState<"main" | "search" | "settings">("main");
+  const [view, setView] = useState<
+    "main" | "search" | "notifications" | "settings"
+  >("main");
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
 
@@ -73,6 +76,7 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
   }, [focusedAt]);
   const profile = useMyProfile();
   const hasKey = !!useApiKey();
+  const unreadCount = useUnreadCount({ poll: surface === "sidepanel" });
   const saveAllJob = useSaveAllJob();
   const queryClient = useQueryClient();
 
@@ -98,7 +102,9 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
       ? "loading"
       : !supported
         ? "unsupported"
-        : urlState.isError || collections.isError
+        : // A failed refresh of the collections keeps the ones it had: leaving
+          // the main view would drop what's being typed there
+          urlState.isError || (collections.isError && !collections.data)
           ? "error"
           : urlState.isPending || collections.isPending
             ? "loading"
@@ -128,9 +134,12 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
     !showProgress &&
     hasAnnotationAccess === false &&
     !isIntroDismissed;
-  // Search shares the tall, scrollable height; settings sizes to its content.
+  const showNotifications = view === "notifications" && hasKey;
+  // Search and notifications share the tall, scrollable height; settings sizes to
+  // its content.
   const fixedHeight =
     view === "search" ||
+    showNotifications ||
     showIntro ||
     showProgress ||
     (view === "main" && (phase === "loading" || phase === "ready"));
@@ -159,6 +168,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
 
       <AppHeader
         view={view}
+        unreadCount={unreadCount.data ?? 0}
+        onOpenNotifications={() => setView("notifications")}
         onOpenSearch={() => setView("search")}
         onOpenSettings={openSettings}
         // From a settings page, back returns to the settings index
@@ -170,8 +181,6 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
         profile={profile.data}
         hasKey={hasKey}
       />
-
-      <Space h="md" />
 
       <ScopeMissingNotice />
 
@@ -190,6 +199,8 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
         <Stack gap="sm" style={{ flex: 1, minHeight: 0 }}>
           <SearchTab active />
         </Stack>
+      ) : showNotifications ? (
+        <NotificationsView />
       ) : view === "settings" && hasKey ? (
         <SettingsView
           section={settingsSection}

@@ -17,13 +17,19 @@ import {
   useRemoveFromLibrary,
   useUpdateCard,
 } from "../../../../lib/mutations";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { CollectionPicker } from "../CollectionPicker";
+import { NewCollectionDrawer } from "../NewCollectionDrawer";
 import { NoteEditor } from "../NoteEditor";
 
 interface Props {
   url: string;
   urlState: UrlState;
   collections: CollectionSummary[];
+  /** Closes the form; without it, Cancel closes the popup itself. */
+  onCancel?: () => void;
+  /** Called once a save, update or removal has gone through. */
+  onDone?: () => void;
 }
 
 function sameSet(a: string[], b: string[]): boolean {
@@ -60,6 +66,13 @@ export function ManageTab(props: Props) {
 
   const saving = addToLibrary.isPending || updateCard.isPending;
   const removing = removeFromLibrary.isPending;
+  const [newOpened, setNewOpened] = useState(false);
+  const [newAccessType, setNewAccessType] = useState<"OPEN" | "CLOSED">(
+    "CLOSED",
+  );
+  // While the new collection drawer is open, Escape must not also close a
+  // drawer around this form
+  useDrawerBusy(saving || removing || newOpened);
   const error =
     addToLibrary.error ??
     updateCard.error ??
@@ -87,18 +100,22 @@ export function ManageTab(props: Props) {
     );
   }
 
+  function selectCreated(collection: CollectionSummary) {
+    setKnownCollections((prev) => new Map(prev).set(collection.id, collection));
+    setSelectedIds((prev) => [...prev, collection.id]);
+  }
+
   async function handleCreateCollection(
     name: string,
     accessType: "OPEN" | "CLOSED",
   ) {
     try {
       const id = await createCollection.mutateAsync({ name, accessType });
-      setKnownCollections((prev) =>
-        new Map(prev).set(id, { id, name: name.trim(), accessType }),
-      );
-      setSelectedIds((prev) => [...prev, id]);
+      selectCreated({ id, name: name.trim(), accessType });
+      return true;
     } catch {
       // Surfaced via createCollection.error.
+      return false;
     }
   }
 
@@ -110,6 +127,7 @@ export function ManageTab(props: Props) {
           note,
           collectionIds: selectedIds,
         });
+        props.onDone?.();
         return;
       }
       const addToCollections = selectedIds.filter(
@@ -129,14 +147,20 @@ export function ManageTab(props: Props) {
           ? removeFromCollections
           : undefined,
       });
+      props.onDone?.();
     } catch {
       // Surfaced via the mutations' error state.
     }
   }
 
-  function handleRemove() {
+  async function handleRemove() {
     if (!cardId) return;
-    removeFromLibrary.mutate(cardId);
+    try {
+      await removeFromLibrary.mutateAsync(cardId);
+      props.onDone?.();
+    } catch {
+      // Surfaced via removeFromLibrary.error.
+    }
   }
 
   return (
@@ -165,12 +189,23 @@ export function ManageTab(props: Props) {
           selectedIds={selectedIds}
           onToggle={handleToggle}
           onCreate={handleCreateCollection}
+          onNew={(accessType) => {
+            setNewAccessType(accessType);
+            setNewOpened(true);
+          }}
         />
 
         <Divider />
 
         <NoteEditor value={note} onChange={setNote} />
       </Stack>
+
+      <NewCollectionDrawer
+        opened={newOpened}
+        initialAccessType={newAccessType}
+        onClose={() => setNewOpened(false)}
+        onCreated={selectCreated}
+      />
 
       <Group gap="xs" wrap="nowrap">
         {cardId && (
@@ -183,7 +218,7 @@ export function ManageTab(props: Props) {
               aria-label="Remove from library"
               loading={removing}
               disabled={saving}
-              onClick={handleRemove}
+              onClick={() => void handleRemove()}
             >
               <BsTrash2Fill size={16} />
             </ActionIcon>
@@ -195,7 +230,7 @@ export function ManageTab(props: Props) {
           variant="light"
           color="gray"
           disabled={saving || removing}
-          onClick={() => window.close()}
+          onClick={() => (props.onCancel ? props.onCancel() : window.close())}
         >
           Cancel
         </Button>

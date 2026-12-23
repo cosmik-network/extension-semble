@@ -113,7 +113,7 @@ export function ConnectionTypeSelector(props: Props) {
         <Tooltip
           label={
             props.swapDisabled
-              ? "You need to add a link before swapping"
+              ? "Add a link or annotation before swapping"
               : "Swap"
           }
           position="top"

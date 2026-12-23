@@ -16,6 +16,7 @@ import {
   useAnnotationLibraryStatus,
   useMyCollections,
 } from "../../../../lib/queries";
+import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { CollectionPicker } from "../CollectionPicker";
 import { NoteEditor } from "../NoteEditor";
 import { SaveSource } from "./PassageSource";
@@ -43,7 +44,7 @@ export function SavePassageForm(props: Props) {
           {describeError(status.error) ?? "Couldn't load this annotation."}
         </Alert>
         <Button variant="light" color="gray" radius="md" onClick={props.onClose}>
-          Back
+          Close
         </Button>
       </Stack>
     );
@@ -94,6 +95,7 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
   const createCollection = useCreateCollection();
 
   const isSaving = addAnnotation.isPending || updateAnnotation.isPending;
+  useDrawerBusy(isSaving);
   const error =
     addAnnotation.error ?? updateAnnotation.error ?? createCollection.error;
   // Undefined for a scope-missing rejection, which has no inline copy here
@@ -127,8 +129,10 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
         new Map(prev).set(id, { id, name: name.trim(), accessType }),
       );
       setSelectedIds((prev) => [...prev, id]);
+      return true;
     } catch {
       // Surfaced via createCollection.error
+      return false;
     }
   }
 
@@ -166,7 +170,8 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
   }
 
   return (
-    <Stack gap="sm" h="100%">
+    // Fills a drawer, and grows past it when long
+    <Stack gap="sm" flex="1 0 auto">
       <SaveSource passage={props.passage} />
       {errorText && (
         <Alert color="red" variant="light">
@@ -182,12 +187,13 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
         onToggle={handleToggle}
         onCreate={handleCreateCollection}
       />
-      {/* Pinned to the card's bottom edge while the form scrolls under it */}
+      {/* Pinned to the bottom edge while the form scrolls under it */}
       <Group
         gap="xs"
         wrap="nowrap"
         pos="sticky"
         bottom={-12}
+        mt="auto"
         mb={-12}
         py="sm"
         bg="var(--mantine-color-body)"

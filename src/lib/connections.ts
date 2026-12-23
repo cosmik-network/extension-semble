@@ -54,13 +54,12 @@ export type ConnectionEndpoint =
   | { type: "URL"; value: string }
   | { type: "CARD"; value: string };
 
-export type CreateConnectionInput = {
+export interface CreateConnectionInput {
+  source: ConnectionEndpoint;
+  target: ConnectionEndpoint;
   connectionType?: ConnectionType;
   note?: string;
-} & (
-  | { sourceUrl: string; targetUrl: string }
-  | { source: ConnectionEndpoint; target: ConnectionEndpoint }
-);
+}
 
 /**
  * Creates a typed connection. URL ends are raw URLs — the server resolves or
@@ -72,13 +71,7 @@ export async function createConnection(
   input: CreateConnectionInput,
 ): Promise<string> {
   const note = input.note?.trim();
-  const [source, target]: [ConnectionEndpoint, ConnectionEndpoint] =
-    "source" in input
-      ? [input.source, input.target]
-      : [
-          { type: "URL", value: input.sourceUrl },
-          { type: "URL", value: input.targetUrl },
-        ];
+  const { source, target } = input;
   const body = await unwrap(
     getClient().connections.createConnection({
       body: {

@@ -13,7 +13,10 @@ export function useCreateOption(input: {
   items: CollectionSummary[];
   selectedCollections: CollectionSummary[];
   accessType: CollectionAccessType;
-  onCreate: (name: string, accessType: CollectionAccessType) => Promise<void>;
+  onCreate: (
+    name: string,
+    accessType: CollectionAccessType,
+  ) => Promise<boolean>;
   onSearchChange: (value: string) => void;
 }) {
   const query = input.search.trim();
@@ -23,8 +26,8 @@ export function useCreateOption(input: {
   const showCreate = query !== "" && !exactMatch;
 
   async function handleCreate() {
-    await input.onCreate(query, input.accessType);
-    input.onSearchChange("");
+    const created = await input.onCreate(query, input.accessType);
+    if (created) input.onSearchChange("");
   }
 
   return { query, showCreate, handleCreate };

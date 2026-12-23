@@ -6,6 +6,7 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
+import { LuExternalLink } from "react-icons/lu";
 import type { MyProfile } from "../../../../lib/library";
 import { queryClient } from "../../../../lib/queryClient";
 import { clearApiKey } from "../../../../lib/semble";
@@ -62,6 +63,7 @@ export function ProfileMenu(props: { profile: MyProfile }) {
           href="https://tangled.org/@cosmik.network/semble/issues"
           target="_blank"
           color="gray"
+          rightSection={<LuExternalLink size={14} aria-hidden />}
         >
           Submit an issue
         </Menu.Item>

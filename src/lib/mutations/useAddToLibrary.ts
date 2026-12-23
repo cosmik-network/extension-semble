@@ -13,10 +13,9 @@ export function useAddToLibrary() {
     mutationFn: addToLibrary,
     onSuccess: (_cardId, variables) => {
       requestBadgeRefresh();
-      return Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.urlState.byUrl(variables.url),
-        }),
+      // The rest refresh on their own: waiting for every page of every list
+      // would hold the form open long after the save
+      void Promise.all([
         // Save/collection counts changed.
         queryClient.invalidateQueries({
           queryKey: queryKeys.urlStats.byUrl(variables.url),
@@ -25,11 +24,20 @@ export function useAddToLibrary() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.savers.byUrl(variables.url),
         }),
+        // A note may have been added, changed or removed.
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.byUrl(variables.url) }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
-        // Search results' "Saved" badges may now apply to this URL.
+        // Other lists' "Saved" badges may now apply to this URL.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.similarUrls.all }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications.list,
+        }),
       ]);
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.urlState.byUrl(variables.url),
+      });
     },
   });
 }

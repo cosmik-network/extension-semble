@@ -33,6 +33,7 @@ import "@mantine/core/styles/Skeleton.css";
 import "@mantine/core/styles/Spoiler.css";
 import "@mantine/core/styles/ThemeIcon.css";
 import "@mantine/core/styles/Tooltip.css";
+import "@mantine/core/styles/VisuallyHidden.css";
 import {
   MantineProvider,
   Portal,
@@ -53,6 +54,8 @@ import {
   ANNOTATION_ORIGINS,
   ANNOTATIONS_TURNED_OFF_MESSAGE,
 } from "../../lib/annotationAccess";
+import { colorSchemeStore } from "../../lib/colorScheme";
+import { useStoredValue } from "../../lib/hooks";
 import { listAllAnnotationsForUrl } from "../../lib/annotations";
 import {
   annotationVisibilityStore,
@@ -90,7 +93,7 @@ import { annotate, close, getSession, open } from "./lib/session";
  * background owns the API key and makes the calls.
  */
 
-/** Follows the OS scheme without touching the page's localStorage. */
+/** Keeps Mantine off the page's localStorage; the scheme is forced below. */
 const fixedSchemeManager: MantineColorSchemeManager = {
   get: (defaultValue) => defaultValue,
   set: () => {},
@@ -112,7 +115,9 @@ const SELECTION_KEYS = new Set([
 ]);
 
 function App(props: { host: HTMLElement; scale: number }) {
-  const scheme = useColorScheme();
+  const systemScheme = useColorScheme();
+  const [preference] = useStoredValue(colorSchemeStore, "auto");
+  const scheme = preference === "auto" ? systemScheme : preference;
   // Dropdowns that portal (menus, comboboxes, tooltips) land in the shadow
   // tree, where its styles reach them, not in the page's body
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(

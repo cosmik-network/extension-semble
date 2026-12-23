@@ -1,0 +1,30 @@
+/* Covers the card, so a click anywhere on it follows its main link; raised
+   over content that's positioned too, like a clamped note. */
+.link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--mantine-radius-lg);
+}
+
+.link:focus-visible {
+    outline: none;
+
+    &::after {
+        outline: 2px solid var(--mantine-primary-color-filled);
+        outline-offset: -1px;
+    }
+}
+
+/* Above the stretched link. */
+.actions {
+    position: relative;
+    z-index: 2;
+}
+
+/* A card that is itself the link: Mantine's Card turns the outline off. */
+.card:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -1px;
+}

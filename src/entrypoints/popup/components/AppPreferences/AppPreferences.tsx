@@ -1,6 +1,21 @@
-import { Group, SegmentedControl, Stack, Text, UnstyledButton } from "@mantine/core";
+import {
+  Group,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  UnstyledButton,
+  useMantineColorScheme,
+  type MantineColorScheme,
+} from "@mantine/core";
+import type { IconType } from "react-icons";
+import {
+  MdOutlineDarkMode,
+  MdOutlineLightMode,
+  MdOutlineSmartphone,
+} from "react-icons/md";
 import { useOpenMode, useStoredValue } from "../../../../lib/hooks";
-import { followTabsStore, type FollowTabs } from "../../../../lib/followTabs";
+import { followTabsStore } from "../../../../lib/followTabs";
 import type { OpenMode } from "../../../../lib/openMode";
 import { canUseSidePanel } from "../../../../lib/sidepanel";
 import classes from "./AppPreferences.module.css";
@@ -40,62 +55,99 @@ function ModeOption(props: ModeOptionProps) {
   );
 }
 
-/**
- * Whether clicking the toolbar icon opens the popup or the side panel
- * (Chrome) / sidebar (Firefox). Hidden where neither is supported.
- */
-export function AppPreferences() {
-  const [mode, setMode] = useOpenMode();
-  const [follow, setFollow] = useStoredValue(followTabsStore, "auto");
+const THEMES: { value: MantineColorScheme; label: string; icon: IconType }[] = [
+  { value: "light", label: "Light", icon: MdOutlineLightMode },
+  { value: "dark", label: "Dark", icon: MdOutlineDarkMode },
+  { value: "auto", label: "Auto", icon: MdOutlineSmartphone },
+];
 
-  if (!canUseSidePanel()) return null;
+function ThemePreference() {
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
 
   return (
     <Stack gap={6}>
-      <Text fz="sm" id="display-mode-label">
-        Choose what opens when you click Semble's icon in the toolbar.
+      <Text fz="sm" id="theme-label">
+        Theme
       </Text>
-      <Group
-        gap="xs"
-        grow
-        role="radiogroup"
-        aria-labelledby="display-mode-label"
-      >
-        <ModeOption
-          label="Popup"
-          mode="popup"
-          checked={mode === "popup"}
-          onSelect={setMode}
-        />
-        <ModeOption
-          label="Side panel"
-          mode="sidepanel"
-          checked={mode === "sidepanel"}
-          onSelect={setMode}
-        />
-      </Group>
-      {mode === "sidepanel" && (
-        <Stack gap={6} mt="xs">
-          <Text fz="sm" id="follow-tabs-label">
-            When you switch pages, the side panel can update by itself or wait
-            until you press Update.
-          </Text>
-          <SegmentedControl
-            size="xs"
-            aria-labelledby="follow-tabs-label"
-            value={follow}
-            onChange={(value) => setFollow(value as FollowTabs)}
-            data={[
-              { label: "Update automatically", value: "auto" },
-              { label: "Update manually", value: "manual" },
-            ]}
+      <SegmentedControl
+        aria-labelledby="theme-label"
+        fullWidth
+        value={colorScheme}
+        onChange={setColorScheme}
+        data={THEMES.map((theme) => ({
+          value: theme.value,
+          label: (
+            <Group gap={6} justify="center" wrap="nowrap">
+              <theme.icon aria-hidden />
+              {theme.label}
+            </Group>
+          ),
+        }))}
+      />
+    </Stack>
+  );
+}
+
+/**
+ * Whether clicking the toolbar icon opens the popup or the side panel
+ * (Chrome) / sidebar (Firefox).
+ */
+function OpenModePreference() {
+  const [mode, setMode] = useOpenMode();
+  const [follow, setFollow] = useStoredValue(followTabsStore, "auto");
+
+  return (
+    <Stack gap="lg">
+      <Stack gap={6}>
+        <Text fz="sm" id="display-mode-label">
+          Choose what opens when you click Semble's icon in the toolbar.
+        </Text>
+        <Group
+          gap="xs"
+          grow
+          role="radiogroup"
+          aria-labelledby="display-mode-label"
+        >
+          <ModeOption
+            label="Popup"
+            mode="popup"
+            checked={mode === "popup"}
+            onSelect={setMode}
           />
-        </Stack>
+          <ModeOption
+            label="Side panel"
+            mode="sidepanel"
+            checked={mode === "sidepanel"}
+            onSelect={setMode}
+          />
+        </Group>
+        <Text fz="xs" c="dimmed">
+          You can move the side panel to the left or right in your browser's
+          settings.
+        </Text>
+      </Stack>
+      {mode === "sidepanel" && (
+        <Switch
+          labelPosition="left"
+          label="Update when you switch pages"
+          description="When this is off, the side panel stays on the same page until you press Update."
+          checked={follow === "auto"}
+          onChange={(e) =>
+            setFollow(e.currentTarget.checked ? "auto" : "manual")
+          }
+          styles={{ body: { justifyContent: "space-between" } }}
+        />
       )}
-      <Text fz="xs" c="dimmed">
-        You can move the side panel to the left or right in your browser's
-        settings.
-      </Text>
+    </Stack>
+  );
+}
+
+/** The Display page. */
+export function AppPreferences() {
+  return (
+    <Stack gap="lg">
+      <ThemePreference />
+      {canUseSidePanel() && <OpenModePreference />}
     </Stack>
   );
 }

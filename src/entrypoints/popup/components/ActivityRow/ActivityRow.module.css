@@ -1,0 +1,23 @@
+/* The gray of the header and the panel around a connection's two ends, as on
+   the web app's notifications */
+.header,
+.panel {
+  --surface: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-4)
+  );
+  background-color: var(--surface);
+}
+
+.header[data-new] {
+  box-shadow: inset 0 0 0 1px
+    light-dark(
+      var(--mantine-color-tangerine-3),
+      var(--mantine-color-tangerine-8)
+    );
+}
+
+/* A ring in the header's color cuts the badge out of the avatar */
+.typeIcon {
+  border: 2px solid var(--surface);
+}

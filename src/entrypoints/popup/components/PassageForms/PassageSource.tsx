@@ -1,14 +1,14 @@
 import {
   Anchor,
   Card,
+  CloseButton,
   Group,
-  Image,
   Skeleton,
   Stack,
   Text,
   ThemeIcon,
 } from "@mantine/core";
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense } from "react";
 import { LuHighlighter } from "react-icons/lu";
 import { domainFromUrl } from "../../../../lib/activeTab";
 import {
@@ -18,23 +18,20 @@ import {
 import { useUrlMetadata } from "../../../../lib/queries";
 import { AnnotationPassage } from "../AnnotationCard";
 import { ErrorBoundary } from "../ErrorBoundary";
+import { Thumbnail } from "../Thumbnail";
 
-/** The page's social image, or nothing once it fails or there is none. */
-function PageImage(props: { url: string; fallback?: ReactNode }) {
-  const imageUrl = useUrlMetadata(props.url).data.imageUrl;
-  // Remember which src failed, so a new imageUrl gets its own try
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  if (!imageUrl || failedSrc === imageUrl) return props.fallback ?? null;
+/** The page's social image, or the fallback when it has none. */
+export function PageImage(props: {
+  url: string;
+  size?: number;
+  fallback?: ReactNode;
+}) {
   return (
-    <Card p={0} radius="md" withBorder w={45} h={45} style={{ flexShrink: 0 }}>
-      <Image
-        src={imageUrl}
-        alt=""
-        h="100%"
-        fit="cover"
-        onError={() => setFailedSrc(imageUrl)}
-      />
-    </Card>
+    <Thumbnail
+      src={useUrlMetadata(props.url).data.imageUrl}
+      size={props.size ?? 45}
+      fallback={props.fallback}
+    />
   );
 }
 
@@ -49,7 +46,7 @@ function PageTitle(props: { url: string }) {
 }
 
 /** Metadata loads on its own: a failure just leaves it out. */
-function Loose(props: { children: ReactNode; fallback: ReactNode }) {
+export function Loose(props: { children: ReactNode; fallback: ReactNode }) {
   return (
     <ErrorBoundary fallback={props.fallback}>
       <Suspense fallback={props.fallback}>{props.children}</Suspense>
@@ -57,7 +54,7 @@ function Loose(props: { children: ReactNode; fallback: ReactNode }) {
   );
 }
 
-function DomainLink(props: { url: string }) {
+function DomainLink(props: { url: string; className?: string }) {
   return (
     <Anchor
       href={props.url}
@@ -65,9 +62,33 @@ function DomainLink(props: { url: string }) {
       rel="noopener noreferrer"
       c="gray"
       inherit
+      className={props.className}
     >
       {domainFromUrl(props.url)}
     </Anchor>
+  );
+}
+
+/** The page a passage is on: its image, title and domain. */
+export function PageSource(props: {
+  url: string;
+  /** For the domain's link, e.g. to raise it over a link covering a card. */
+  linkClassName?: string;
+}) {
+  return (
+    <Group gap="xs" wrap="nowrap" miw={0}>
+      <Loose fallback={<Skeleton w={45} h={45} radius="md" />}>
+        <PageImage url={props.url} />
+      </Loose>
+      <Stack gap={0} miw={0}>
+        <Loose fallback={<Skeleton h={14} w={160} my={3} />}>
+          <PageTitle url={props.url} />
+        </Loose>
+        <Text fz="sm" c="gray" lineClamp={1}>
+          <DomainLink url={props.url} className={props.linkClassName} />
+        </Text>
+      </Stack>
+    </Group>
   );
 }
 
@@ -76,24 +97,11 @@ function DomainLink(props: { url: string }) {
  * then the page it's on.
  */
 export function SaveSource(props: { passage: Passage }) {
-  const url = props.passage.url;
   return (
     <Card withBorder radius="lg" p="xs">
       <Stack gap="xs">
         <AnnotationPassage quote={passageQuote(props.passage)} lineClamp={2} />
-        <Group gap="xs" wrap="nowrap" miw={0}>
-          <Loose fallback={<Skeleton w={45} h={45} radius="md" />}>
-            <PageImage url={url} />
-          </Loose>
-          <Stack gap={0} miw={0}>
-            <Loose fallback={<Skeleton h={14} w={160} my={3} />}>
-              <PageTitle url={url} />
-            </Loose>
-            <Text fz="sm" c="gray" lineClamp={1}>
-              <DomainLink url={url} />
-            </Text>
-          </Stack>
-        </Group>
+        <PageSource url={props.passage.url} />
       </Stack>
     </Card>
   );
@@ -103,7 +111,11 @@ export function SaveSource(props: { passage: Passage }) {
  * The passage filling a connection slot, as in the web app's connection
  * drawer: the page's image, the quote on one line, and where it's from.
  */
-export function ConnectSource(props: { passage: Passage }) {
+export function ConnectSource(props: {
+  passage: Pick<Passage, "url" | "selectors">;
+  /** Offers a button taking it out of the slot. */
+  onRemove?: () => void;
+}) {
   const url = props.passage.url;
   const icon = (
     <ThemeIcon variant="light" color="gray" size={45} radius="md">
@@ -128,6 +140,13 @@ export function ConnectSource(props: { passage: Passage }) {
             </Text>
           </Group>
         </Stack>
+        {props.onRemove && (
+          <CloseButton
+            radius="xl"
+            aria-label="Remove annotation"
+            onClick={props.onRemove}
+          />
+        )}
       </Group>
     </Card>
   );

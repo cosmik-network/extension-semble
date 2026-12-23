@@ -10,15 +10,19 @@ export function useUpdateCard() {
     mutationFn: updateCard,
     onSuccess: () => {
       requestBadgeRefresh();
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all }),
+      // The rest refresh on their own: waiting for every page of every list
+      // would hold the form open long after the save
+      void Promise.all([
         // Collection membership changes the URL's collection count.
         queryClient.invalidateQueries({ queryKey: queryKeys.urlStats.all }),
+        // A note may have been added, changed or removed.
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.all }),
         // Card counts changed.
         queryClient.invalidateQueries({ queryKey: queryKeys.collections.all }),
         // Note/collection changes are reflected in search results.
         queryClient.invalidateQueries({ queryKey: queryKeys.search.all }),
       ]);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.urlState.all });
     },
   });
 }

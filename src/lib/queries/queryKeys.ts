@@ -3,6 +3,7 @@ import type {
   AnnotationSortField,
   SortOrder,
 } from "../annotations";
+import type { SearchScope, TargetCardType } from "../connectionTargets";
 import type { CollectionAccessType, UrlType } from "../library";
 
 /**
@@ -13,6 +14,7 @@ import type { CollectionAccessType, UrlType } from "../library";
 export const queryKeys = {
   profile: ["profile"] as const,
   userProfile: (id: string) => ["userProfile", id] as const,
+  isFollowing: (userId: string) => ["isFollowing", userId] as const,
   collections: {
     all: ["collections"] as const,
     my: ["collections", "my"] as const,
@@ -21,6 +23,9 @@ export const queryKeys = {
     open: (identifier: string) => ["collections", "open", identifier] as const,
     search: (searchText: string, accessType?: CollectionAccessType) =>
       ["collections", "search", searchText, accessType ?? null] as const,
+    /** Collections offered as a connection's other end. */
+    targets: (scope: SearchScope, query: string) =>
+      ["collections", "targets", scope, query] as const,
     // These live under `collections` so the mutations' `collections.all`
     // invalidations (card added/removed) refresh them too.
     forUrl: (url: string) => ["collections", "forUrl", url] as const,
@@ -49,6 +54,12 @@ export const queryKeys = {
     all: ["search"] as const,
     byQuery: (query: string, urlType?: UrlType) =>
       ["search", query, urlType ?? null] as const,
+    /** Cards offered as a connection's other end. */
+    targetCards: (
+      scope: SearchScope,
+      cardType: TargetCardType,
+      query: string,
+    ) => ["search", "targets", scope, cardType, query] as const,
   },
   connections: {
     all: ["connections"] as const,
@@ -57,6 +68,15 @@ export const queryKeys = {
   savers: {
     all: ["savers"] as const,
     byUrl: (url: string) => ["savers", url] as const,
+  },
+  notes: {
+    all: ["notes"] as const,
+    byUrl: (url: string) => ["notes", url] as const,
+  },
+  notifications: {
+    all: ["notifications"] as const,
+    list: ["notifications", "list"] as const,
+    unreadCount: ["notifications", "unreadCount"] as const,
   },
   annotations: {
     all: ["annotations"] as const,

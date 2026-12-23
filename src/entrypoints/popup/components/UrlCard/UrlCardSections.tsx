@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { AspectRatio, Image, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { useUrlMetadata, useUrlStats } from "../../../../lib/queries";
+import { Thumbnail } from "../Thumbnail";
 import { UrlStatsRow } from "../UrlStatsRow";
 
 // The suspending pieces of UrlCard. Details and image read the same metadata
@@ -26,20 +26,7 @@ export function UrlCardDetails(props: { url: string }) {
 /** Thumbnail, if the page has one. Suspends on the URL's metadata. */
 export function UrlCardImage(props: { url: string }) {
   const metadata = useUrlMetadata(props.url).data;
-  const [imageError, setImageError] = useState(false);
-  if (!metadata.imageUrl || imageError) return null;
-  return (
-    <AspectRatio ratio={1}>
-      <Image
-        src={metadata.imageUrl}
-        alt=""
-        radius="md"
-        w={45}
-        h={45}
-        onError={() => setImageError(true)}
-      />
-    </AspectRatio>
-  );
+  return <Thumbnail src={metadata.imageUrl} size={45} />;
 }
 
 /** Semble-wide counts. Suspends on the URL's stats; renders nothing if none. */
@@ -47,6 +34,7 @@ export function UrlCardStats(props: {
   url: string;
   onSavesClick: () => void;
   onCollectionsClick: () => void;
+  onNotesClick: () => void;
   onAnnotationsClick: () => void;
   onConnectionsClick: () => void;
 }) {
@@ -57,6 +45,7 @@ export function UrlCardStats(props: {
       stats={stats}
       onSavesClick={props.onSavesClick}
       onCollectionsClick={props.onCollectionsClick}
+      onNotesClick={props.onNotesClick}
       onAnnotationsClick={props.onAnnotationsClick}
       onConnectionsClick={props.onConnectionsClick}
     />
