@@ -19,6 +19,7 @@ import {
 } from "../../../../lib/mutations";
 import { useDrawerBusy } from "../BottomDrawer/drawerBusy";
 import { CollectionPicker } from "../CollectionPicker";
+import { NewCollectionDrawer } from "../NewCollectionDrawer";
 import { NoteEditor } from "../NoteEditor";
 
 interface Props {
@@ -65,7 +66,13 @@ export function ManageTab(props: Props) {
 
   const saving = addToLibrary.isPending || updateCard.isPending;
   const removing = removeFromLibrary.isPending;
-  useDrawerBusy(saving || removing);
+  const [newOpened, setNewOpened] = useState(false);
+  const [newAccessType, setNewAccessType] = useState<"OPEN" | "CLOSED">(
+    "CLOSED",
+  );
+  // While the new collection drawer is open, Escape must not also close a
+  // drawer around this form
+  useDrawerBusy(saving || removing || newOpened);
   const error =
     addToLibrary.error ??
     updateCard.error ??
@@ -93,18 +100,22 @@ export function ManageTab(props: Props) {
     );
   }
 
+  function selectCreated(collection: CollectionSummary) {
+    setKnownCollections((prev) => new Map(prev).set(collection.id, collection));
+    setSelectedIds((prev) => [...prev, collection.id]);
+  }
+
   async function handleCreateCollection(
     name: string,
     accessType: "OPEN" | "CLOSED",
   ) {
     try {
       const id = await createCollection.mutateAsync({ name, accessType });
-      setKnownCollections((prev) =>
-        new Map(prev).set(id, { id, name: name.trim(), accessType }),
-      );
-      setSelectedIds((prev) => [...prev, id]);
+      selectCreated({ id, name: name.trim(), accessType });
+      return true;
     } catch {
       // Surfaced via createCollection.error.
+      return false;
     }
   }
 
@@ -178,12 +189,23 @@ export function ManageTab(props: Props) {
           selectedIds={selectedIds}
           onToggle={handleToggle}
           onCreate={handleCreateCollection}
+          onNew={(accessType) => {
+            setNewAccessType(accessType);
+            setNewOpened(true);
+          }}
         />
 
         <Divider />
 
         <NoteEditor value={note} onChange={setNote} />
       </Stack>
+
+      <NewCollectionDrawer
+        opened={newOpened}
+        initialAccessType={newAccessType}
+        onClose={() => setNewOpened(false)}
+        onCreated={selectCreated}
+      />
 
       <Group gap="xs" wrap="nowrap">
         {cardId && (

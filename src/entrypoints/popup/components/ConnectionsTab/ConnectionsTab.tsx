@@ -20,8 +20,7 @@ const CONFIRMATION_MS = 2500;
 export function ConnectionsTab(props: { url: string; active: boolean }) {
   const query = useConnections(props.url, { enabled: props.active });
   const [composerOpen, setComposerOpen] = useState(false);
-  // Kept from when it was opened: the side panel can move to another page
-  // meanwhile
+  // Kept from when it was opened, as the side panel can move to another page
   const [composerUrl, setComposerUrl] = useState(props.url);
   const [created, setCreated] = useState(false);
 

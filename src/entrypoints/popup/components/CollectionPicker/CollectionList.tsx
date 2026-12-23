@@ -46,6 +46,9 @@ interface Props {
   /** Provided only when the query can be created — renders the create button. */
   onCreate?: () => Promise<void>;
   createLabel?: ReactNode;
+  /** Opens the form for a new collection, offered until something is typed. */
+  onNew?: () => void;
+  newLabel?: string;
   /** Server-side fetch/search in flight (open tab). */
   loading?: boolean;
   /** A failed fetch/search — shown in place of the empty message. */
@@ -106,6 +109,7 @@ export function CollectionList(props: Props) {
     }))
     .filter((s) => s.items.length > 0);
   const hasSelected = props.selectedCollections.length > 0;
+  const showNew = !!props.onNew && props.searchValue.trim() === "";
   const hasRows = !!props.onCreate || hasSelected || sections.length > 0;
   // With a create option the query names a collection to make, so "no
   // matches" would only restate the obvious.
@@ -150,7 +154,7 @@ export function CollectionList(props: Props) {
 
       {props.scopeSelector}
 
-      {hasRows && (
+      {(hasRows || showNew) && (
         <ScrollArea.Autosize
           mah={180}
           style={{ minHeight: 0 }}
@@ -163,7 +167,7 @@ export function CollectionList(props: Props) {
           }}
         >
           <Stack gap="xxs">
-            {props.onCreate && (
+            {(props.onCreate || showNew) && (
               <Button
                 variant="light"
                 color="grape"
@@ -173,9 +177,11 @@ export function CollectionList(props: Props) {
                 leftSection={<FiPlus />}
                 radius="md"
                 loading={creating}
-                onClick={() => void handleCreate()}
+                onClick={() =>
+                  props.onCreate ? void handleCreate() : props.onNew?.()
+                }
               >
-                {props.createLabel}
+                {props.onCreate ? props.createLabel : props.newLabel}
               </Button>
             )}
 

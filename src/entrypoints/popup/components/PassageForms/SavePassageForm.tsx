@@ -129,8 +129,10 @@ function SaveForm(props: Props & { status: AnnotationLibraryStatus }) {
         new Map(prev).set(id, { id, name: name.trim(), accessType }),
       );
       setSelectedIds((prev) => [...prev, id]);
+      return true;
     } catch {
       // Surfaced via createCollection.error
+      return false;
     }
   }
 

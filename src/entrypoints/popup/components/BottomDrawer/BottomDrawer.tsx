@@ -13,7 +13,7 @@ export function BottomDrawer(props: {
   title: string;
   opened: boolean;
   onClose: () => void;
-  /** Height; 75% unless the content needs more. */
+  /** Height; 75% unless the content needs more, "auto" to fit a short form. */
   size?: string;
   children: ReactNode;
 }) {
@@ -34,6 +34,8 @@ export function BottomDrawer(props: {
         content: {
           display: "flex",
           flexDirection: "column",
+          // Mantine's own sizes can't fit the content
+          ...(props.size === "auto" && { height: "auto" }),
           // Only the top corners: the bottom edge sits flush with the popup.
           borderRadius: "var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0",
         },

@@ -11,9 +11,11 @@ interface Props {
   selectedCollections: CollectionSummary[];
   selectedIds: string[];
   onToggle: (collection: CollectionSummary, checked: boolean) => void;
-  onCreate: (name: string, accessType: "OPEN" | "CLOSED") => Promise<void>;
+  /** Resolves to whether the collection was created. */
+  onCreate: (name: string, accessType: "OPEN" | "CLOSED") => Promise<boolean>;
   /** Scope pills, rendered between the search field and the rows. */
   scopeSelector: ReactNode;
+  onNew?: () => void;
   search: string;
   onSearchChange: (value: string) => void;
 }
@@ -55,6 +57,8 @@ export function YourCollectionsTab(props: Props) {
       onSearchChange={props.onSearchChange}
       searchPlaceholder="Search or create a collection…"
       onCreate={showCreate ? handleCreate : undefined}
+      onNew={props.onNew}
+      newLabel="Create new collection"
       createLabel={`Create new collection “${query}”`}
       loading={loading}
       error={searching ? searchQuery.error : undefined}
