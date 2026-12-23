@@ -9,6 +9,7 @@ import "@fontsource-variable/hanken-grotesk";
 import "../popup/App.css";
 import { theme } from "../../styles/theme";
 import { queryClient } from "../../lib/queryClient";
+import { colorSchemeManager, initColorScheme } from "../../lib/colorScheme";
 import { initApiKey } from "../../lib/semble";
 import {
   announceAnnotationChanges,
@@ -20,13 +21,14 @@ import {
 listenForAnnotationChanges(queryClient);
 announceAnnotationChanges(queryClient);
 
-void initApiKey().then(() => {
+void Promise.all([initApiKey(), initColorScheme()]).then(() => {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
         <MantineProvider
           theme={theme}
           defaultColorScheme="auto"
+          colorSchemeManager={colorSchemeManager}
           cssVariablesResolver={v8CssVariablesResolver}
         >
           <App surface="sidepanel" />

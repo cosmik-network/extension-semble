@@ -1,4 +1,19 @@
-import { Group, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
+import {
+  Group,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  UnstyledButton,
+  useMantineColorScheme,
+  type MantineColorScheme,
+} from "@mantine/core";
+import type { IconType } from "react-icons";
+import {
+  MdOutlineDarkMode,
+  MdOutlineLightMode,
+  MdOutlineSmartphone,
+} from "react-icons/md";
 import { useOpenMode, useStoredValue } from "../../../../lib/hooks";
 import { followTabsStore } from "../../../../lib/followTabs";
 import type { OpenMode } from "../../../../lib/openMode";
@@ -40,15 +55,46 @@ function ModeOption(props: ModeOptionProps) {
   );
 }
 
+const THEMES: { value: MantineColorScheme; label: string; icon: IconType }[] = [
+  { value: "light", label: "Light", icon: MdOutlineLightMode },
+  { value: "dark", label: "Dark", icon: MdOutlineDarkMode },
+  { value: "auto", label: "Auto", icon: MdOutlineSmartphone },
+];
+
+function ThemePreference() {
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+
+  return (
+    <Stack gap={6}>
+      <Text fz="sm" id="theme-label">
+        Theme
+      </Text>
+      <SegmentedControl
+        aria-labelledby="theme-label"
+        fullWidth
+        value={colorScheme}
+        onChange={setColorScheme}
+        data={THEMES.map((theme) => ({
+          value: theme.value,
+          label: (
+            <Group gap={6} justify="center" wrap="nowrap">
+              <theme.icon aria-hidden />
+              {theme.label}
+            </Group>
+          ),
+        }))}
+      />
+    </Stack>
+  );
+}
+
 /**
  * Whether clicking the toolbar icon opens the popup or the side panel
- * (Chrome) / sidebar (Firefox). Hidden where neither is supported.
+ * (Chrome) / sidebar (Firefox).
  */
-export function AppPreferences() {
+function OpenModePreference() {
   const [mode, setMode] = useOpenMode();
   const [follow, setFollow] = useStoredValue(followTabsStore, "auto");
-
-  if (!canUseSidePanel()) return null;
 
   return (
     <Stack gap="lg">
@@ -92,6 +138,16 @@ export function AppPreferences() {
           styles={{ body: { justifyContent: "space-between" } }}
         />
       )}
+    </Stack>
+  );
+}
+
+/** The Display page. */
+export function AppPreferences() {
+  return (
+    <Stack gap="lg">
+      <ThemePreference />
+      {canUseSidePanel() && <OpenModePreference />}
     </Stack>
   );
 }
