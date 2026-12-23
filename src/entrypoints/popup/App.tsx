@@ -7,7 +7,6 @@ import {
   Center,
   Group,
   Loader,
-  Space,
   Stack,
   Text,
   useComputedColorScheme,
@@ -182,8 +181,6 @@ function App(props: { surface?: "popup" | "sidepanel" }) {
         profile={profile.data}
         hasKey={hasKey}
       />
-
-      <Space h="md" />
 
       <ScopeMissingNotice />
 
